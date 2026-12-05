@@ -2,13 +2,19 @@ package com.example.lokalizator_defibrylatorow;
 
 import com.google.gson.annotations.SerializedName;
 
+/**
+ * Model żądania dla zapytań wymagających id defibrylatora.
+ */
 public class DefibrillatorRequest {
 
-    // To jest naklejka na tym jednym polu, która mówi Gsonowi: „jak będziesz pakował ten obiekt do JSONa, użyj innej nazwy klucza."
     @SerializedName("defibrillator_id")
     private String defibrillatorId;
 
-    // Konstruktor – ułatwi Ci tworzenie zapytania w przyszłości
+    /**
+     * Konstruktor tworzący obiekt żądania dla wybranego ID defibrylatora.
+     *
+     * @param defibrillatorId unikalny identyfikator AED
+     */
     public DefibrillatorRequest(String defibrillatorId) {
         this.defibrillatorId = defibrillatorId;
     }

@@ -11,12 +11,6 @@
     <!-- Przybliżona lokalizacja (WiFi, BTS) – alternatywa gdy GPS jest słaby -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!--
-    Główna konfiguracja aplikacji.
-    - allowBackup: zezwala na tworzenie kopii zapasowych danych użytkownika przez system.
-    - supportsRtl: włącza wsparcie dla języków pisanych od prawej do lewej (np. arabski, hebrajski).
-    - targetApi: deklaruje, że aplikacja jest świadoma zmian w API 31+ (Android 12).
--->
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -26,17 +20,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Lokalizator_bankomatw"
+        android:usesCleartextTraffic="true"
         tools:targetApi="31">
 
         <!-- Klucz Google Maps pobierany dynamicznie z build.gradle poprzez manifestPlaceholders -->
-        <!-- Wartość ${MAPS_API_KEY} zostanie automatycznie zastąpiona kluczem z local.properties podczas kompilacji -->
-        <!-- ${MAPS_API_KEY} to placeholder – symboliczna zmienna, której prawdziwa wartość jest wstrzykiwana przez Gradle -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
 
+        <!-- Ekran startowy (StartActivity) z wyborem dzielnicy jako pierwsza aktywność -->
         <activity
-            android:name=".MainActivity"
+            android:name=".StartActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -44,6 +38,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Główna aktywność z mapą Google Maps -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true" />
+
+        <!-- Ekran szczegółów wybranego defibrylatora AED -->
         <activity
             android:name=".DefibrillatorDetailsActivity"
             android:exported="false"

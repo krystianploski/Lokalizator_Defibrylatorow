@@ -1,9 +1,15 @@
 package com.example.lokalizator_defibrylatorow;
 
+/**
+ * Klasa pomocnicza zarządzająca tokenami API.
+ */
 public class ApiClient {
-    private static final String API_TOKEN = BuildConfig.WARSAW_API_KEY;
 
-    // Todo:
-    // Tutaj dodaj resztę logiki (Retrofit, endpointy, itp.)
-    // Odziążenie MainActivity
+    /**
+     * Klucz API Warszawy pobierany z BuildConfig.
+     */
+    public static final String API_TOKEN = BuildConfig.WARSAW_API_KEY;
+
+    private ApiClient() {
+    }
 }

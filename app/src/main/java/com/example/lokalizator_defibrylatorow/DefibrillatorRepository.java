@@ -1,87 +1,87 @@
 package com.example.lokalizator_defibrylatorow;
 
 import android.util.Log;
+
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+/**
+ * Repozytorium odpowiedzialne za zarządzanie źródłami danych defibrylatorów AED.
+ * <p>
+ * Odpowiada za pobieranie danych zdalnych z serwera Otwartych Danych Warszawy
+ * oraz dostarczanie zapasowych danych demonstracyjnych (mock data) w przypadku braku połączenia.
+ * </p>
+ */
 public class DefibrillatorRepository {
-    // Etykieta do logów
-    private static final String TAG = "RETROFIT_DEBUG";
 
+    private static final String TAG = "DefibrillatorRepo";
 
     /**
-     * CALLBACK (wywołanie zwrotne) to nie to samo co RETURN.
-     *
-     * RETURN:
-     * - Metoda KOŃCZY się natychmiast i oddaje wynik do miejsca, które ją wywołało.
-     * - Działa synchronicznie — czekasz, aż metoda skończy, bo inaczej nie masz wyniku.
-     * - Przykład: int wynik = policzSume(2, 3); // metoda zwraca 5 i KONIEC.
-     *
-     * CALLBACK:
-     * - Metoda NIE zwraca wyniku od razu. Zamiast tego przyjmuje OBIEKT (ten interfejs),
-     *   który ma metody gotowe na wynik.
-     * - Działa asynchronicznie — metoda idzie coś robić (np. czeka na serwer 3 sekundy),
-     *   a wynik dostajesz PÓŹNIEJ, wtedy kiedy robotka się skończy.
-     * - Nie czekasz. Aplikacja żyje dalej. Jak serwer odpowie — callback CIĘ ZAWOŁA.
-     * - Przykład: repository.pobierzDane(token, this); // idzie po dane, a jak wróci — woła onSuccess() albo onError()
-     *
-     * RÓŻNICA W JEDNYM ZDANIU:
-     * RETURN = "daj mi to TERAZ i skończ rozmowę".
-     * CALLBACK = "idź to zrób, a jak skończysz — ZADZWOŃ DO MNIE, ja poczekam na telefon".
+     * Interfejs zwrotny (callback) przekazujący wyniki asynchronicznego pobierania danych.
      */
-    // Interfejs callback — kto używa Repository, musi obsłużyć oba scenariusze
     public interface OnDataReadyCallback {
-        // Sukces: przekazuję pobraną listę defibrylatorów
+        /**
+         * Wywoływana w przypadku pomyślnego pobrania i sparsowania listy defibrylatorów.
+         *
+         * @param defibrillators lista pobranych obiektów {@link Defibrillator}
+         */
         void onSuccess(List<Defibrillator> defibrillators);
-        // Porażka: przekazuję komunikat o błędzie
+
+        /**
+         * Wywoływana w przypadku błędu sieciowego, autoryzacji lub serwera.
+         *
+         * @param errorMessage czytelny opis błędu
+         */
         void onError(String errorMessage);
     }
 
-
-    /*
-    Wysyłam zapytania i je odbieram
+    /**
+     * Pobiera asynchronicznie pełną listę defibrylatorów AED z API Warszawy.
+     *
+     * @param token    klucz API / token JWT
+     * @param callback obiekt nasłuchujący odpowiedzi
      */
     public void fetchAllDefibrillators(String token, final OnDataReadyCallback callback) {
-        // przygotowanie koperty
-        Log.d(TAG, "Rozpoczynam wysyłanie zapytania POST...");
+        Log.d(TAG, "Rozpoczynam pobieranie danych AED z serwera Warszawy...");
         OtwarteDaneWarszawyAPI api = RetrofitClient.getApiService();
 
-        Map<String, String> emptyBody = new HashMap<>();
+        Call<List<Defibrillator>> call = api.getDefibrillators(token);
 
-        // Zakładam że klucz przyjdzie jako poprawny token ablo bez prefiksu "Bearer "
-        String formattedToken = token.startsWith("Bearer ") ? token : "Bearer " + token;
-
-        Call<DefibrillatorResponse> call = api.getAllDefibrillators(formattedToken, emptyBody);
-
-        // wysyłka
-        call.enqueue(new Callback<DefibrillatorResponse>() {
-
-            // Powrót z odpowiedzią
+        call.enqueue(new Callback<List<Defibrillator>>() {
             @Override
-            public void onResponse(Call<DefibrillatorResponse> call, Response<DefibrillatorResponse> response) {
+            public void onResponse(Call<List<Defibrillator>> call, Response<List<Defibrillator>> response) {
                 Log.d(TAG, "Otrzymano odpowiedź z serwera. Kod HTTP: " + response.code());
 
                 if (response.isSuccessful() && response.body() != null) {
-                    List<Defibrillator> defibrillatorsList = response.body().getResult();
-                    if (defibrillatorsList != null && !defibrillatorsList.isEmpty()) {
+                    List<Defibrillator> defibrillatorsList = response.body();
+                    if (!defibrillatorsList.isEmpty()) {
                         callback.onSuccess(defibrillatorsList);
                     } else {
-                        callback.onError("Lista obiektów w odpowiedzi jest pusta (null)");
+                        callback.onError("Lista obiektów w odpowiedzi jest pusta.");
                     }
                 } else {
-                    callback.onError("Błąd serwera. Kod HTTP: " + response.code());
+                    StringBuilder errorBuilder = new StringBuilder("Błąd serwera. Kod HTTP: ").append(response.code());
+                    try {
+                        if (response.errorBody() != null) {
+                            String errStr = response.errorBody().string();
+                            if (!errStr.isEmpty()) {
+                                errorBuilder.append(" - ").append(errStr);
+                            }
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    callback.onError(errorBuilder.toString());
                 }
             }
 
-            // nie dało rady wysłać
             @Override
-            public void onFailure(Call<DefibrillatorResponse> call, Throwable t) {
+            public void onFailure(Call<List<Defibrillator>> call, Throwable t) {
                 Log.e(TAG, "Krytyczny błąd sieci!", t);
                 callback.onError("Błąd sieci: " + t.getMessage());
             }
@@ -89,8 +89,9 @@ public class DefibrillatorRepository {
     }
 
     /**
-     * Todo: Może zrobić z tego nową klase np OfflineAPI
-     * Metoda wywoływana jawnie, gdy użytkownik zgodzi się na dane testowe
+     * Generuje zestaw testowych (statycznych) danych defibrylatorów na potrzeby demonstracyjne lub trybu offline.
+     *
+     * @param callback obiekt nasłuchujący odpowiedzi
      */
     public void fetchMockData(OnDataReadyCallback callback) {
         List<Defibrillator> mockList = new ArrayList<>();
@@ -99,7 +100,7 @@ public class DefibrillatorRepository {
         Defibrillator def1 = new Defibrillator();
         Defibrillator.Geometry geo1 = new Defibrillator.Geometry();
         geo1.setType("Point");
-        geo1.setCoordinates(Arrays.asList(21.0148748892902, 52.2086170695684));
+        geo1.setCoordinates(Collections.singletonList(Arrays.asList(21.0148748892902, 52.2086170695684)));
         def1.setGeometry(geo1);
 
         Defibrillator.Properties prop1 = new Defibrillator.Properties();
@@ -123,7 +124,7 @@ public class DefibrillatorRepository {
         Defibrillator def2 = new Defibrillator();
         Defibrillator.Geometry geo2 = new Defibrillator.Geometry();
         geo2.setType("Point");
-        geo2.setCoordinates(Arrays.asList(21.0080, 52.2350));
+        geo2.setCoordinates(Collections.singletonList(Arrays.asList(21.0080, 52.2350)));
         def2.setGeometry(geo2);
 
         Defibrillator.Properties prop2 = new Defibrillator.Properties();

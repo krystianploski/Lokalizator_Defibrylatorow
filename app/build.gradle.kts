@@ -51,12 +51,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Wstrzyknięcie klucza API Google Maps do manifestu jako placeholder ${MAPS_API_KEY}
-        manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY")
-            ?: error("MAPS_API_KEY nie jest zdefiniowany w local.properties")
+        val mapsApiKey = localProperties.getProperty("MAPS_API_KEY")?.trim('"') ?: ""
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
 
         // Wstrzyknięcie klucza API Warszawy do kodu Javy
-        val warsawApiKey = localProperties.getProperty("WARSAW_API_KEY")
-            ?: error("WARSAW_API_KEY nie jest zdefiniowany w local.properties")
+        val warsawApiKey = localProperties.getProperty("WARSAW_API_KEY")?.trim('"') ?: ""
         //Czyta wartość pod WARSAW_API_KEY
         //Automatycznie pisze klasę Javy o nazwie BuildConfig z polem z moim kluczem
         buildConfigField("String", "WARSAW_API_KEY", "\"$warsawApiKey\"")

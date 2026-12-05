@@ -20,4 +20,29 @@
     <string name="dodatkowy_opis_urzadzenia">Dodatkowy opis urządzenia</string>
     <string name="brak_dodatkowego_opisu">Brak dodatkowego opisu</string>
     <string name="powrot_do_mapy">Powrót do mapy</string>
+    <string name="wybierz_dzielnice_sub">Wybierz dzielnicę, aby zlokalizować najbliższy AED</string>
+    <string name="pokaz_mape">Pokaż mapę</string>
+
+    <string-array name="warsaw_districts">
+        <item>Wybierz dzielnicę...</item>
+        <item>Cała Warszawa</item>
+        <item>Bemowo</item>
+        <item>Białołęka</item>
+        <item>Bielany</item>
+        <item>Mokotów</item>
+        <item>Ochota</item>
+        <item>Praga-Północ</item>
+        <item>Praga-Południe</item>
+        <item>Rembertów</item>
+        <item>Śródmieście</item>
+        <item>Targówek</item>
+        <item>Ursus</item>
+        <item>Ursynów</item>
+        <item>Wawer</item>
+        <item>Wesoła</item>
+        <item>Wilanów</item>
+        <item>Włochy</item>
+        <item>Wola</item>
+        <item>Żoliborz</item>
+    </string-array>
 </resources>

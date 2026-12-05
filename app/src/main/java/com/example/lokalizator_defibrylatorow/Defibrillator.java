@@ -1,8 +1,12 @@
 package com.example.lokalizator_defibrylatorow;
 
 import com.google.gson.annotations.SerializedName;
+
 import java.util.List;
 
+/**
+ * Główny model danych DTO reprezentujący pojedynczy obiekt defibrylatora AED w formacie GeoJSON.
+ */
 public class Defibrillator {
 
     @SerializedName("geometry")
@@ -11,49 +15,54 @@ public class Defibrillator {
     @SerializedName("properties")
     private Properties properties;
 
-    // --- KONSTRUKTORY ---
-    public Defibrillator() {}
-
-    public Defibrillator(Geometry geometry, Properties properties) {
-        this.geometry = geometry;
-        this.properties = properties;
-    }
-
-    // --- GETTERY I SETTERY DLA KLASY GŁÓWNEJ ---
+    /**
+     * Zwraca dane przestrzenne / współrzędne defibrylatora.
+     *
+     * @return obiekt {@link Geometry}
+     */
     public Geometry getGeometry() {
         return geometry;
     }
 
+    /**
+     * Ustawia dane przestrzenne defibrylatora.
+     *
+     * @param geometry obiekt {@link Geometry}
+     */
     public void setGeometry(Geometry geometry) {
         this.geometry = geometry;
     }
 
+    /**
+     * Zwraca szczegółowe właściwości opisowe defibrylatora.
+     *
+     * @return obiekt {@link Properties}
+     */
     public Properties getProperties() {
         return properties;
     }
 
+    /**
+     * Ustawia właściwości opisowe defibrylatora.
+     *
+     * @param properties obiekt {@link Properties}
+     */
     public void setProperties(Properties properties) {
         this.properties = properties;
     }
 
-    // =========================================================================
-    // 1. KLASA WEWNĘTRZNA - GEOMETRY (Współrzędne)
-    // =========================================================================
+    /**
+     * Reprezentuje geometrię położenia urządzenia w standardzie GeoJSON.
+     */
     public static class Geometry {
-
         @SerializedName("type")
         private String type;
 
+        /**
+         * Współrzędne geograficzne zagnieżdżone w strukturze podwójnej listy {@code [[longitude, latitude]]}.
+         */
         @SerializedName("coordinates")
-        private List<Double> coordinates; // Pojedyncza lista [X, Y] zgodna z API
-
-        // --- KONSTRUKTORY GEOMETRY ---
-        public Geometry() {}
-
-        public Geometry(String type, List<Double> coordinates) {
-            this.type = type;
-            this.coordinates = coordinates;
-        }
+        private List<List<Double>> coordinates;
 
         public String getType() {
             return type;
@@ -63,20 +72,19 @@ public class Defibrillator {
             this.type = type;
         }
 
-        public List<Double> getCoordinates() {
+        public List<List<Double>> getCoordinates() {
             return coordinates;
         }
 
-        public void setCoordinates(List<Double> coordinates) {
+        public void setCoordinates(List<List<Double>> coordinates) {
             this.coordinates = coordinates;
         }
     }
 
-    // =========================================================================
-    // 2. KLASA WEWNĘTRZNA - PROPERTIES (Wszystkie szczegóły urządzenia)
-    // =========================================================================
+    /**
+     * Szczegółowe właściwości opisowe urządzenia AED (adres, dostępność, opis).
+     */
     public static class Properties {
-
         @SerializedName("defibrillator_id")
         private String defibrillatorId;
 
@@ -89,86 +97,135 @@ public class Defibrillator {
         @SerializedName("location_building")
         private String locationBuilding;
 
-        @SerializedName("device_description")
-        private String deviceDescription;
+        @SerializedName("location_postcode")
+        private String locationPostcode;
 
-        @SerializedName("device_access_description")
-        private String deviceAccessDescription;
+        @SerializedName("location_city")
+        private String locationCity;
 
         @SerializedName("device_availability")
         private String deviceAvailability;
 
-        // Nowe pola z Twojego JSONa:
-        @SerializedName("location_city")
-        private String locationCity;
-
-        @SerializedName("location_postcode")
-        private String locationPostcode;
-
-        @SerializedName("device_manufacturer")
-        private String deviceManufacturer;
-
-        @SerializedName("device_public_access")
-        private String devicePublicAccess;
-
-        @SerializedName("location_description")
-        private String locationDescription;
+        @SerializedName("device_access_description")
+        private String deviceAccessDescription;
 
         @SerializedName("device_location")
         private String deviceLocation;
 
-        // --- KONSTRUKTORY ---
-        public Properties() {}
+        @SerializedName("location_description")
+        private String locationDescription;
 
-        // Konstruktor pomocniczy do tworzenia obiektów testowych
-        public Properties(String defibrillatorId, String locationObjectName, String locationStreet,
-                          String locationCity, String deviceAccessDescription, String deviceAvailability) {
+        @SerializedName("device_public_access")
+        private String devicePublicAccess;
+
+        @SerializedName("device_manufacturer")
+        private String deviceManufacturer;
+
+        @SerializedName("device_description")
+        private String deviceDescription;
+
+        public String getDefibrillatorId() {
+            return defibrillatorId;
+        }
+
+        public void setDefibrillatorId(String defibrillatorId) {
             this.defibrillatorId = defibrillatorId;
+        }
+
+        public String getLocationObjectName() {
+            return locationObjectName;
+        }
+
+        public void setLocationObjectName(String locationObjectName) {
             this.locationObjectName = locationObjectName;
+        }
+
+        public String getLocationStreet() {
+            return locationStreet;
+        }
+
+        public void setLocationStreet(String locationStreet) {
             this.locationStreet = locationStreet;
+        }
+
+        public String getLocationBuilding() {
+            return locationBuilding;
+        }
+
+        public void setLocationBuilding(String locationBuilding) {
+            this.locationBuilding = locationBuilding;
+        }
+
+        public String getLocationPostcode() {
+            return locationPostcode;
+        }
+
+        public void setLocationPostcode(String locationPostcode) {
+            this.locationPostcode = locationPostcode;
+        }
+
+        public String getLocationCity() {
+            return locationCity;
+        }
+
+        public void setLocationCity(String locationCity) {
             this.locationCity = locationCity;
-            this.deviceAccessDescription = deviceAccessDescription;
+        }
+
+        public String getDeviceAvailability() {
+            return deviceAvailability;
+        }
+
+        public void setDeviceAvailability(String deviceAvailability) {
             this.deviceAvailability = deviceAvailability;
         }
 
-        // --- GETTERY I SETTERY ---
-        public String getDefibrillatorId() { return defibrillatorId; }
-        public void setDefibrillatorId(String id) { this.defibrillatorId = id; }
+        public String getDeviceAccessDescription() {
+            return deviceAccessDescription;
+        }
 
-        public String getLocationObjectName() { return locationObjectName; }
-        public void setLocationObjectName(String name) { this.locationObjectName = name; }
+        public void setDeviceAccessDescription(String deviceAccessDescription) {
+            this.deviceAccessDescription = deviceAccessDescription;
+        }
 
-        public String getLocationStreet() { return locationStreet; }
-        public void setLocationStreet(String street) { this.locationStreet = street; }
+        public String getDeviceLocation() {
+            return deviceLocation;
+        }
 
-        public String getLocationBuilding() { return locationBuilding; }
-        public void setLocationBuilding(String building) { this.locationBuilding = building; }
+        public void setDeviceLocation(String deviceLocation) {
+            this.deviceLocation = deviceLocation;
+        }
 
-        public String getDeviceDescription() { return deviceDescription; }
-        public void setDeviceDescription(String desc) { this.deviceDescription = desc; }
+        public String getLocationDescription() {
+            return locationDescription;
+        }
 
-        public String getDeviceAccessDescription() { return deviceAccessDescription; }
-        public void setDeviceAccessDescription(String desc) { this.deviceAccessDescription = desc; }
+        public void setLocationDescription(String locationDescription) {
+            this.locationDescription = locationDescription;
+        }
 
-        public String getDeviceAvailability() { return deviceAvailability; }
-        public void setDeviceAvailability(String avail) { this.deviceAvailability = avail; }
+        public String getDevicePublicAccess() {
+            return devicePublicAccess;
+        }
 
-        public String getLocationCity() { return locationCity; }
-        public void setLocationCity(String city) { this.locationCity = city; }
+        public void setDevicePublicAccess(String devicePublicAccess) {
+            this.devicePublicAccess = devicePublicAccess;
+        }
 
-        public String getLocationPostcode() { return locationPostcode; }
-        public void setLocationPostcode(String postcode) { this.locationPostcode = postcode; }
+        public String getDeviceManufacturer() {
+            return deviceManufacturer;
+        }
 
-        public String getDeviceManufacturer() { return deviceManufacturer; }
-        public void setDeviceManufacturer(String manufacturer) { this.deviceManufacturer = manufacturer; }
+        public void setDeviceManufacturer(String deviceManufacturer) {
+            this.deviceManufacturer = deviceManufacturer;
+        }
 
-        public String getDevicePublicAccess() { return devicePublicAccess; }
-        public void setDevicePublicAccess(String publicAccess) { this.devicePublicAccess = publicAccess; }
+        public String getDeviceDescription() {
+            return deviceDescription;
+        }
 
-        public String getLocationDescription() { return locationDescription; }
-        public void setLocationDescription(String desc) { this.locationDescription = desc; }
-
-        public String getDeviceLocation() { return deviceLocation; }
-        public void setDeviceLocation(String deviceLocation) { this.deviceLocation = deviceLocation; }
+        public void setDeviceDescription(String deviceDescription) {
+            this.deviceDescription = deviceDescription;
+        }
     }
 }

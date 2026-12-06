@@ -2,13 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Uprawnienie do korzystania z internetu (API Warszawy + Google Maps) -->
     <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- Dokładna lokalizacja (GPS) – potrzebna do pokazywania pozycji użytkownika -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-
-    <!-- Przybliżona lokalizacja (WiFi, BTS) – alternatywa gdy GPS jest słaby -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
@@ -19,18 +14,16 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Lokalizator_bankomatw"
+        android:theme="@style/Theme.LokalizatorDefibrylatorow"
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
 
-        <!-- Klucz Google Maps pobierany dynamicznie z build.gradle poprzez manifestPlaceholders -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
 
-        <!-- Ekran startowy (StartActivity) z wyborem dzielnicy jako pierwsza aktywność -->
         <activity
-            android:name=".StartActivity"
+            android:name=".DistrictSelectionActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -38,16 +31,14 @@
             </intent-filter>
         </activity>
 
-        <!-- Główna aktywność z mapą Google Maps -->
         <activity
-            android:name=".MainActivity"
+            android:name=".MarkedMapActivity"
             android:exported="true" />
 
-        <!-- Ekran szczegółów wybranego defibrylatora AED -->
         <activity
             android:name=".DefibrillatorDetailsActivity"
             android:exported="false"
-            android:label="Szczegóły AED" />
+            android:label="@string/details_aed" />
 
     </application>
 </manifest>

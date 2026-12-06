@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 /**
  * Aktywność prezentująca pełne i szczegółowe informacje o wybranym urządzeniu AED.
  * <p>
- * Odbiera szczegółowe dane przekazane w {@link Bundle} z widoku mapy {@link MainActivity}
+ * Odbiera szczegółowe dane przekazane w {@link Bundle} z widoku mapy {@link MarkedMapActivity}
  * i uzupełnia dynamicznie elementy interfejsu użytkownika z widoku {@code activity_defibrillator_details.xml}.
  * </p>
  */

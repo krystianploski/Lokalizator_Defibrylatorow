@@ -2,11 +2,11 @@ package com.example.lokalizator_defibrylatorow;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Log;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -19,33 +19,32 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import java.util.List;
 
 /**
- * Główna aktywność widoku mapy prezentująca lokalizacje defibrylatorów AED na mapie Google Maps.
+ * Główna aktywność widoku mapy prezentująca lokalizacje defibrylatorów AED w zaimplementowanej architekturze MVVM.
  * <p>
- * Odpowiada za:
+ * Widok (View) odpowiada wyłącznie za:
  * <ul>
- *     <li>Inicjalizację fragmentu mapy {@link SupportMapFragment}.</li>
- *     <li>Wywoływanie asynchronicznego pobierania danych przez {@link DefibrillatorRepository}.</li>
- *     <li>Obsługę automatycznego ponawiania prób pobrania danych w przypadku awarii sieci.</li>
- *     <li>Przybliżanie widoku kamery na wybraną dzielnicę Warszawy przekazaną z {@link StartActivity}.</li>
- *     <li>Obsługę kliknięcia w marker urządzenia i przejście do {@link DefibrillatorDetailsActivity}.</li>
+ *     <li>Inicjalizację komponentów interfejsu (Google Maps).</li>
+ *     <li>Subskrybowanie strumieni {@link androidx.lifecycle.LiveData} z {@link MainViewModel}.</li>
+ *     <li>Odrysowywanie markerów na mapie w reakcji na zmiany stanu w ViewModelu.</li>
+ *     <li>Obsługę interakcji użytkownika (kliknięcie w marker, nawigacja do szczegółów).</li>
  * </ul>
+ * Logika pobierania danych, retrying oraz stan obrotu ekranu są w całości zarządzane przez {@link MainViewModel}.
  */
-public class MainActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCallback {
 
-    private static final String TAG = "MainActivity";
-    private DefibrillatorRepository defibrillatorRepository;
+    private static final String TAG = "MarkedMapActivity";
+
+    private MainViewModel viewModel;
     private GoogleMap mMap;
     private List<Defibrillator> downloadedDefibrillators;
-
-    private final Handler autoRetryHandler = new Handler();
-    private Runnable retryRunnable;
-
-    private static final String API_TOKEN = BuildConfig.WARSAW_API_KEY;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        // Inicjalizacja ViewModelu w oparciu o ViewModelProvider
+        viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.map);
@@ -53,82 +52,25 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             mapFragment.getMapAsync(this);
         }
 
-        defibrillatorRepository = new DefibrillatorRepository();
-
-        Log.d(TAG, "Aplikacja wystartowała, inicjalizacja pobierania danych...");
-        fetchDefibrillatorsData();
-    }
-
-    /**
-     * Inicjalizuje pobieranie danych defibrylatorów z API Warszawy.
-     */
-    private void fetchDefibrillatorsData() {
-        defibrillatorRepository.fetchAllDefibrillators(API_TOKEN, new DefibrillatorRepository.OnDataReadyCallback() {
-            @Override
-            public void onSuccess(List<Defibrillator> defibrillators) {
-                stopAutomaticRetry();
-
+        // Subskrypcja LiveData dla danych defibrylatorów
+        viewModel.getDefibrillatorsLiveData().observe(this, defibrillators -> {
+            if (defibrillators != null) {
                 downloadedDefibrillators = defibrillators;
-                Toast.makeText(MainActivity.this, "Pomyślnie załadowano " + defibrillators.size() + " urządzeń z API", Toast.LENGTH_SHORT).show();
-
                 if (mMap != null) {
                     displayDefibrillatorsOnMap();
                 }
             }
+        });
 
-            @Override
-            public void onError(String errorMessage) {
-                Log.e(TAG, "Błąd pobierania danych: " + errorMessage);
-
-                if (downloadedDefibrillators == null || downloadedDefibrillators.isEmpty()) {
-                    defibrillatorRepository.fetchMockData(new DefibrillatorRepository.OnDataReadyCallback() {
-                        @Override
-                        public void onSuccess(List<Defibrillator> mockDefibrillators) {
-                            downloadedDefibrillators = mockDefibrillators;
-                            if (mMap != null) {
-                                displayDefibrillatorsOnMap();
-                            }
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                        }
-                    });
-                }
-
-                Toast.makeText(MainActivity.this, "Błąd API Warszawy. Ponawiam za 10s...", Toast.LENGTH_LONG).show();
-                startAutomaticRetry();
+        // Subskrypcja komunikatów Toast z ViewModelu
+        viewModel.getToastMessageLiveData().observe(this, message -> {
+            if (message != null && !message.isEmpty()) {
+                Toast.makeText(MarkedMapActivity.this, message, Toast.LENGTH_SHORT).show();
             }
         });
-    }
 
-    /**
-     * Uruchamia automatyczne ponawianie zapytania co 10 sekund w przypadku błędu pobierania.
-     */
-    private void startAutomaticRetry() {
-        stopAutomaticRetry();
-
-        retryRunnable = () -> {
-            Log.d(TAG, "Minęło 10 sekund! Uruchamiam ponowne zapytanie do serwera...");
-            fetchDefibrillatorsData();
-        };
-
-        autoRetryHandler.postDelayed(retryRunnable, 10000);
-    }
-
-    /**
-     * Zatrzymuje harmonogram ponawiania zapytań w Handlera.
-     */
-    private void stopAutomaticRetry() {
-        if (retryRunnable != null) {
-            autoRetryHandler.removeCallbacks(retryRunnable);
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        stopAutomaticRetry();
+        Log.d(TAG, "MarkedMapActivity utworzona. Inicjalizacja pobierania danych w ViewModel...");
+        viewModel.fetchDefibrillators();
     }
 
     @Override
@@ -139,7 +81,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             Defibrillator def = (Defibrillator) marker.getTag();
 
             if (def != null && def.getProperties() != null) {
-                Intent intent = new Intent(MainActivity.this, DefibrillatorDetailsActivity.class);
+                Intent intent = new Intent(MarkedMapActivity.this, DefibrillatorDetailsActivity.class);
                 Defibrillator.Properties props = def.getProperties();
 
                 intent.putExtra("aed_id", props.getDefibrillatorId());
@@ -165,7 +107,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             displayDefibrillatorsOnMap();
         }
 
-        // Obsługa wybranej dzielnicy przekazanej ze StartActivity
+        // Obsługa wybranej dzielnicy przekazanej ze DistrictSelectionActivity
         String district = getIntent().getStringExtra("SELECTED_DISTRICT");
 
         if (district != null) {

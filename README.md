@@ -16,17 +16,23 @@ Aplikacja mobilna na system Android umożliwiająca natychmiastowe zlokalizowani
   - Prezentacja pełnych informacji: nazwa obiektu, adres, kod pocztowy, godziny dostępności (np. 24/7 lub ograniczone), dokładny opis miejsca przechowywania (np. hol główny, półpiętro), typ dostępu (publiczny/prywatny) oraz producent urządzenia.
 - **Odporność na Błędy Sieciowe i Tryb Fallback:**
   - W przypadku braku połączenia sieciowego lub awarii serwera aplikacja ładuje lokalny zestaw danych demonstracyjnych (mock data), gwarantując ciągłość działania.
-  - Automatyczny mechanizm ponawiania zapytań co 10 sekund (`Handler autoRetry`).
+  - Automatyczny mechanizm ponawiania zapytań co 10 sekund zarządzany bezpiecznie w `MainViewModel`.
 
 ---
 
 ## ⚙️ Architektura i Rozwiązania Techniczne
 
+- **Architektura:** **MVVM (Model-View-ViewModel)** z subskrypcją strumieni **LiveData**
 - **Język:** Java 11
 - **Kompilacja i Sdk:** Android SDK 36 (minSdk 24 - Android 7.0 Nougat+)
 - **Mapy:** Google Maps Android SDK v18.2.0
 - **Sieć:** Retrofit 2.11.0 + OkHttp 4.12.0 + Gson 2.11.0
 - **UI:** ViewBinding, Material Design 3, CardView, Vector Drawables
+
+### 🏛️ Architektura MVVM (Model-View-ViewModel):
+1. **`MainViewModel`:** Dziedziczy po `androidx.lifecycle.ViewModel`. Przechowuje listę AED, stany ładowania oraz komunikaty w obiektach `LiveData`. Posiada wbudowaną obsługę timera automatycznego ponawiania prób i zwalnia zasoby w `onCleared()`.
+2. **`MainActivity` (Widok):** Czysta warstwa widoku. Subskrybuje `LiveData` z ViewModelu i aktualizuje markery na mapie po zaobserwowaniu nowych danych.
+3. **Odporność na Obrót Ekranu:** Stan danych jest zachowywany w pamięci ViewModelu przy zmianie orientacji urządzenia.
 
 ### 🛡️ Rozwiązane Wyzwania Techniczne (WAF & TLS/SSL):
 1. **Ominięcie Blokady WAF (Web Application Firewall):**
@@ -67,17 +73,17 @@ WARSAW_API_KEY="Twój_Klucz_JWT_Otwarte_Dane_Warszawy"
 
 ## 🗺️ Plany Rozwoju i Drogowskaz Architektoniczny (Roadmap)
 
-Projekt jest przygotowany do rozbudowy o nowoczesne wzorce architektury Androida:
+Projekt jest sukcesywnie rozbudowywany o nowoczesne wzorce architektury Androida:
 
-| Moduł / Funkcjonalność | Szacowany czas | Opis |
+| Moduł / Funkcjonalność | Stan | Opis |
 | :--- | :---: | :--- |
-| **1. Architektura MVVM + LiveData** | **2 – 4 h** | Odciążenie Activity, odporność stanu na obrót ekranu, wyeliminowanie wycieków pamięci. |
-| **2. Navigation Component + SafeArgs** | **4 – 6 h** | Architektura Single-Activity, przejście na `MapFragment` i `DetailsFragment`, bezpieczna nawigacja. |
-| **3. Baza Danych Room (Offline & Ulubione)** | **4 – 6 h** | Lokalna baza danych do zapisu punktów AED (tryb offline) oraz ulubionych miejsc. |
-| **4. Ujednolicony Wzorzec Repository** | **2 – 3 h** | Klasa reakcji `Resource<T>` (`Loading`, `Success`, `Error`) dla sieci i bazy danych. |
-| **5. Zadania w Tle (WorkManager)** | **3 – 4 h** | Okresowa synchronizacja danych w tle (np. raz na 24h przy połączeniu z Wi-Fi). |
-| **6. Wstrzykiwanie Zależności (Hilt)** | **4 – 6 h** | Automatyczne dostarczanie instancji Retrofit, Room i ViewModel, ułatwiające testy jednostkowe. |
-| **💡 Migracja do Języka Kotlin** | **3 – 5 h** | Zmniejszenie ilości kodu o ~50-60%, null-safety, coroutines. |
+| **1. Architektura MVVM + LiveData** | ✅ **Ukończono** | Odciążenie Activity, odporność stanu na obrót ekranu, wyeliminowanie wycieków pamięci. |
+| **2. Navigation Component + SafeArgs** | ⏳ Planned | Architektura Single-Activity, przejście na `MapFragment` i `DetailsFragment`, bezpieczna nawigacja. |
+| **3. Baza Danych Room (Offline & Ulubione)** | ⏳ Planned | Lokalna baza danych do zapisu punktów AED (tryb offline) oraz ulubionych miejsc. |
+| **4. Ujednolicony Wzorzec Repository** | ⏳ Planned | Klasa reakcji `Resource<T>` (`Loading`, `Success`, `Error`) dla sieci i bazy danych. |
+| **5. Zadania w Tle (WorkManager)** | ⏳ Planned | Okresowa synchronizacja danych w tle (np. raz na 24h przy połączeniu z Wi-Fi). |
+| **6. Wstrzykiwanie Zależności (Hilt)** | ⏳ Planned | Automatyczne dostarczanie instancji Retrofit, Room i ViewModel, ułatwiające testy jednostkowe. |
+| **💡 Migracja do Języka Kotlin** | ⏳ Planned | Zmniejszenie ilości kodu o ~50-60%, null-safety, coroutines. |
 
 ---
 

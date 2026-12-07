@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true" android:color="#2196F3" />
+    <item android:state_pressed="true" android:color="@color/aed_green_dark" />
 
-    <item android:state_hovered="true" android:color="#FFFFFF" />
-    <item android:state_focused="true" android:color="#FFFFFF" />
+    <item android:state_hovered="true" android:color="@color/aed_green_dark" />
+    <item android:state_focused="true" android:color="@color/aed_green_dark" />
 
-    <item android:color="#E53935" />
+    <item android:color="@color/aed_green" />
 </selector>

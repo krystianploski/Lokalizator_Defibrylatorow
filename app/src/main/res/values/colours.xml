@@ -2,4 +2,23 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- AED Brand Colors -->
+    <color name="aed_green">#0DA858</color>
+    <color name="aed_green_dark">#086937</color>
+    <color name="aed_green_light">#E8F5E9</color>
+    <color name="aed_green_light_text">#C8E6C9</color>
+    <color name="aed_accent_blue">#79B6F8</color>
+
+    <!-- Theme Color Mapping (Light Mode) -->
+    <color name="bg_main">#F8F9FA</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="text_primary">#212121</color>
+    <color name="text_secondary">#757575</color>
+    <color name="text_label">#757575</color>
+    <color name="availability_green">#2E7D32</color>
+    <color name="spinner_bg">#FFFFFF</color>
+    <color name="spinner_border">#E0E0E0</color>
+    <color name="toast_bg">#323232</color>
+    <color name="toast_text">#FFFFFF</color>
 </resources>

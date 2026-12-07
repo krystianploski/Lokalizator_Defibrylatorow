@@ -1,9 +1,12 @@
 package com.example.lokalizator_defibrylatorow;
 
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.util.Log;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -12,7 +15,10 @@ import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
+import com.google.android.gms.maps.model.BitmapDescriptor;
+import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.MapStyleOptions;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
 
@@ -25,7 +31,7 @@ import java.util.List;
  * <ul>
  *     <li>Inicjalizację komponentów interfejsu (Google Maps).</li>
  *     <li>Subskrybowanie strumieni {@link androidx.lifecycle.LiveData} z {@link MainViewModel}.</li>
- *     <li>Odrysowywanie markerów na mapie w reakcji na zmiany stanu w ViewModelu.</li>
+ *     <li>Odrysowywanie markerów z własną ikoną aed_on_map_icon na mapie.</li>
  *     <li>Obsługę interakcji użytkownika (kliknięcie w marker, nawigacja do szczegółów).</li>
  * </ul>
  * Logika pobierania danych, retrying oraz stan obrotu ekranu są w całości zarządzane przez {@link MainViewModel}.
@@ -37,6 +43,7 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     private MainViewModel viewModel;
     private GoogleMap mMap;
     private List<Defibrillator> downloadedDefibrillators;
+    private BitmapDescriptor customMarkerIcon;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,10 +69,10 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
             }
         });
 
-        // Subskrypcja komunikatów Toast z ViewModelu
+        // Subskrypcja komunikatów Toast z ViewModelu z własną ikoną AED
         viewModel.getToastMessageLiveData().observe(this, message -> {
             if (message != null && !message.isEmpty()) {
-                Toast.makeText(MarkedMapActivity.this, message, Toast.LENGTH_SHORT).show();
+                CustomToast.show(MarkedMapActivity.this, message);
             }
         });
 
@@ -76,6 +83,20 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     @Override
     public void onMapReady(GoogleMap googleMap) {
         mMap = googleMap;
+
+        // Dostosowanie stylu mapy w przypadku włączonego ciemnego motywu
+        int currentNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
+            try {
+                boolean success = googleMap.setMapStyle(
+                        MapStyleOptions.loadRawResourceStyle(this, R.raw.map_style_dark));
+                if (!success) {
+                    Log.e(TAG, "Parsowanie stylu mapy ciemnej nie powiodło się.");
+                }
+            } catch (Resources.NotFoundException e) {
+                Log.e(TAG, "Nie znaleziono pliku stylu ciemnego motywu mapy", e);
+            }
+        }
 
         mMap.setOnMarkerClickListener(marker -> {
             Defibrillator def = (Defibrillator) marker.getTag();
@@ -183,12 +204,33 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     }
 
     /**
-     * Czyści obecne punkty na mapie i nakłada aktualnie pobrane defibrylatory AED.
+     * Zwraca lub tworzy przeskalowaną ikonę markerów z pliku aed_on_map_icon.png.
+     */
+    private BitmapDescriptor getCustomMarkerIcon() {
+        if (customMarkerIcon == null) {
+            try {
+                Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
+                if (rawBitmap != null) {
+                    int sizePx = (int) (48 * getResources().getDisplayMetrics().density);
+                    Bitmap scaledBitmap = Bitmap.createScaledBitmap(rawBitmap, sizePx, sizePx, true);
+                    customMarkerIcon = BitmapDescriptorFactory.fromBitmap(scaledBitmap);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Błąd podczas wczytywania ikony markera AED: " + e.getMessage());
+            }
+        }
+        return customMarkerIcon;
+    }
+
+    /**
+     * Czyści obecne punkty na mapie i nakłada aktualnie pobrane defibrylatory AED z własną ikoną aed_on_map_icon.
      */
     private void displayDefibrillatorsOnMap() {
         if (mMap == null || downloadedDefibrillators == null) return;
 
         mMap.clear();
+
+        BitmapDescriptor icon = getCustomMarkerIcon();
 
         for (Defibrillator def : downloadedDefibrillators) {
             if (def != null && def.getGeometry() != null &&
@@ -217,10 +259,16 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
                         }
                     }
 
-                    Marker marker = mMap.addMarker(new MarkerOptions()
+                    MarkerOptions markerOptions = new MarkerOptions()
                             .position(position)
                             .title(title)
-                            .snippet(snippet));
+                            .snippet(snippet);
+
+                    if (icon != null) {
+                        markerOptions.icon(icon);
+                    }
+
+                    Marker marker = mMap.addMarker(markerOptions);
 
                     if (marker != null) {
                         marker.setTag(def);

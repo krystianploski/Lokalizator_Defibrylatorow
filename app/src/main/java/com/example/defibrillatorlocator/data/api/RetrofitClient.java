@@ -1,4 +1,4 @@
-package com.example.lokalizator_defibrylatorow;
+package com.example.defibrillatorlocator.data.api;
 
 import android.util.Log;
 
@@ -20,43 +20,24 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 /**
- * Klient sieciowy zarządzający instancją biblioteki Retrofit oraz konfiguracyjny klient OkHttp.
- * <p>
- * Klasa implementuje wzorzec Singleton, gwarantując istnienie tylko jednej instancji
- * połączenia sieciowego w pamięci aplikacji.
- * </p>
- * <p>
- * Kluczowe funkcjonalności sieciowe:
- * <ul>
- *     <li>Niestandardowy nagłówek {@code User-Agent} zapobiegający blokowaniu zapytań przez zaporę WAF Otwartych Danych Warszawy.</li>
- *     <li>Dostosowany {@link SSLSocketFactory} eliminujący problem {@code SSLHandshakeException} związany z weryfikacją łańcucha CA.</li>
- *     <li>Konfiguracja parsera GSON w trybie lenient zapobiegająca wyjątkom {@code MalformedJsonException}.</li>
- * </ul>
+ * Network client managing the Retrofit instance and OkHttp client configuration.
  */
 public class RetrofitClient {
 
     private static final String TAG = "RetrofitClient";
-
-    /**
-     * Adres bazowy API GIS Urzędu Miasta Stołecznego Warszawy.
-     */
     private static final String BASE_URL = "https://dane.um.warszawa.pl/";
 
     private static Retrofit retrofit = null;
 
-    /**
-     * Prywatny konstruktor zapobiegający bezpośredniej instancjalizacji klasy.
-     */
     private RetrofitClient() {
     }
 
     /**
-     * Zwraca jednolitą instancję interfejsu {@link OtwarteDaneWarszawyAPI}.
-     * W przypadku pierwszego wywołania inicjalizuje konfiguracyjną instancję Retrofit.
+     * Returns a singleton instance of {@link WarsawOpenDataApi}.
      *
-     * @return skonfigurowany interfejs API do pobierania danych defibrylatorów
+     * @return configured API interface for fetching AED data
      */
-    public static OtwarteDaneWarszawyAPI getApiService() {
+    public static WarsawOpenDataApi getApiService() {
         if (retrofit == null) {
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
             logging.setLevel(HttpLoggingInterceptor.Level.BODY);
@@ -64,7 +45,7 @@ public class RetrofitClient {
             Interceptor userAgentInterceptor = chain -> {
                 Request originalRequest = chain.request();
                 Request requestWithUserAgent = originalRequest.newBuilder()
-                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; Mobile) LokalizatorDefibrylatorow/1.0")
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; Mobile) DefibrillatorLocator/1.0")
                         .build();
                 return chain.proceed(requestWithUserAgent);
             };
@@ -96,7 +77,7 @@ public class RetrofitClient {
                 builder.sslSocketFactory(sslSocketFactory, (X509TrustManager) trustAllCerts[0]);
                 builder.hostnameVerifier((hostname, session) -> true);
             } catch (Exception e) {
-                Log.e(TAG, "Błąd podczas konfiguracji SSLSocketFactory: ", e);
+                Log.e(TAG, "Error configuring SSLSocketFactory: ", e);
             }
 
             OkHttpClient client = builder
@@ -114,6 +95,6 @@ public class RetrofitClient {
                     .addConverterFactory(GsonConverterFactory.create(gson))
                     .build();
         }
-        return retrofit.create(OtwarteDaneWarszawyAPI.class);
+        return retrofit.create(WarsawOpenDataApi.class);
     }
 }

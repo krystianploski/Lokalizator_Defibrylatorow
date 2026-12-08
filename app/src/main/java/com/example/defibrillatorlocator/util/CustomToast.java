@@ -1,4 +1,4 @@
-package com.example.lokalizator_defibrylatorow;
+package com.example.defibrillatorlocator.util;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -7,16 +7,18 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.example.defibrillatorlocator.R;
+
 /**
- * Klasa pomocnicza odpowiedzialna za wyświetlanie spersonalizowanych komunikatów Toast z ikoną AED.
+ * Helper class responsible for displaying custom Toast notifications with an AED icon.
  */
 public class CustomToast {
 
     /**
-     * Wyświetla powiadomienie Toast z zakrzywionym tłem, ikoną AED (aed_on_map_icon) oraz podaną treścią.
+     * Displays a Toast notification with curved background, AED icon, and message.
      *
-     * @param context kontekst aplikacji lub aktywności
-     * @param message treść komunikatu
+     * @param context application or activity context
+     * @param message text message to display
      */
     public static void show(Context context, String message) {
         if (context == null || message == null || message.isEmpty()) {
@@ -27,8 +29,8 @@ public class CustomToast {
             LayoutInflater inflater = LayoutInflater.from(context);
             View layout = inflater.inflate(R.layout.custom_toast, null);
 
-            ImageView icon = layout.findViewById(R.id.toast_icon);
-            TextView text = layout.findViewById(R.id.toast_text);
+            ImageView icon = layout.findViewById(R.id.imgToastIcon);
+            TextView text = layout.findViewById(R.id.tvToastText);
 
             if (icon != null) {
                 icon.setImageResource(R.drawable.aed_on_map_icon);

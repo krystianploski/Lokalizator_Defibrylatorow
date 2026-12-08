@@ -23,6 +23,8 @@
     <string name="wybierz_dzielnice_sub">Wybierz dzielnicę, aby zlokalizować najbliższy AED</string>
     <string name="pokaz_mape">Pokaż mapę</string>
     <string name="details_aed">Szczegóły AED</string>
+    <string name="Choose_district_to_locate_nearest_AED">Wybierz dzielnicę, aby zlokalizować najbliższy AED</string>
+    <string name="show_the_map">Pokaż mapę</string>
 
     <string-array name="warsaw_districts">
         <item>Wybierz dzielnicę...</item>

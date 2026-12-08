@@ -1,4 +1,4 @@
-package com.example.lokalizator_defibrylatorow;
+package com.example.defibrillatorlocator.ui.map;
 
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -11,6 +11,10 @@ import android.util.Log;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.example.defibrillatorlocator.R;
+import com.example.defibrillatorlocator.data.model.Defibrillator;
+import com.example.defibrillatorlocator.ui.details.DefibrillatorDetailsActivity;
+import com.example.defibrillatorlocator.util.CustomToast;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
@@ -25,16 +29,7 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import java.util.List;
 
 /**
- * Główna aktywność widoku mapy prezentująca lokalizacje defibrylatorów AED w zaimplementowanej architekturze MVVM.
- * <p>
- * Widok (View) odpowiada wyłącznie za:
- * <ul>
- *     <li>Inicjalizację komponentów interfejsu (Google Maps).</li>
- *     <li>Subskrybowanie strumieni {@link androidx.lifecycle.LiveData} z {@link MainViewModel}.</li>
- *     <li>Odrysowywanie markerów z własną ikoną aed_on_map_icon na mapie.</li>
- *     <li>Obsługę interakcji użytkownika (kliknięcie w marker, nawigacja do szczegółów).</li>
- * </ul>
- * Logika pobierania danych, retrying oraz stan obrotu ekranu są w całości zarządzane przez {@link MainViewModel}.
+ * Main map Activity presenting AED locations using MVVM pattern.
  */
 public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCallback {
 
@@ -48,18 +43,16 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        setContentView(R.layout.activity_marked_map);
 
-        // Inicjalizacja ViewModelu w oparciu o ViewModelProvider
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
-                .findFragmentById(R.id.map);
+                .findFragmentById(R.id.mapFragment);
         if (mapFragment != null) {
             mapFragment.getMapAsync(this);
         }
 
-        // Subskrypcja LiveData dla danych defibrylatorów
         viewModel.getDefibrillatorsLiveData().observe(this, defibrillators -> {
             if (defibrillators != null) {
                 downloadedDefibrillators = defibrillators;
@@ -69,14 +62,13 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
             }
         });
 
-        // Subskrypcja komunikatów Toast z ViewModelu z własną ikoną AED
         viewModel.getToastMessageLiveData().observe(this, message -> {
             if (message != null && !message.isEmpty()) {
                 CustomToast.show(MarkedMapActivity.this, message);
             }
         });
 
-        Log.d(TAG, "MarkedMapActivity utworzona. Inicjalizacja pobierania danych w ViewModel...");
+        Log.d(TAG, "MarkedMapActivity created. Initiating data fetch in ViewModel...");
         viewModel.fetchDefibrillators();
     }
 
@@ -84,17 +76,16 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     public void onMapReady(GoogleMap googleMap) {
         mMap = googleMap;
 
-        // Dostosowanie stylu mapy w przypadku włączonego ciemnego motywu
         int currentNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
             try {
                 boolean success = googleMap.setMapStyle(
                         MapStyleOptions.loadRawResourceStyle(this, R.raw.map_style_dark));
                 if (!success) {
-                    Log.e(TAG, "Parsowanie stylu mapy ciemnej nie powiodło się.");
+                    Log.e(TAG, "Parsing dark map style failed.");
                 }
             } catch (Resources.NotFoundException e) {
-                Log.e(TAG, "Nie znaleziono pliku stylu ciemnego motywu mapy", e);
+                Log.e(TAG, "Dark map style resource not found", e);
             }
         }
 
@@ -128,7 +119,6 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
             displayDefibrillatorsOnMap();
         }
 
-        // Obsługa wybranej dzielnicy przekazanej ze DistrictSelectionActivity
         String district = getIntent().getStringExtra("SELECTED_DISTRICT");
 
         if (district != null) {
@@ -198,14 +188,11 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
 
             mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(targetLocation, zoomLevel));
         } else {
-            LatLng warszawa = new LatLng(52.237049, 21.017532);
-            mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(warszawa, 11f));
+            LatLng warsaw = new LatLng(52.237049, 21.017532);
+            mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(warsaw, 11f));
         }
     }
 
-    /**
-     * Zwraca lub tworzy przeskalowaną ikonę markerów z pliku aed_on_map_icon.png.
-     */
     private BitmapDescriptor getCustomMarkerIcon() {
         if (customMarkerIcon == null) {
             try {
@@ -216,15 +203,12 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
                     customMarkerIcon = BitmapDescriptorFactory.fromBitmap(scaledBitmap);
                 }
             } catch (Exception e) {
-                Log.e(TAG, "Błąd podczas wczytywania ikony markera AED: " + e.getMessage());
+                Log.e(TAG, "Error loading AED marker icon: " + e.getMessage());
             }
         }
         return customMarkerIcon;
     }
 
-    /**
-     * Czyści obecne punkty na mapie i nakłada aktualnie pobrane defibrylatory AED z własną ikoną aed_on_map_icon.
-     */
     private void displayDefibrillatorsOnMap() {
         if (mMap == null || downloadedDefibrillators == null) return;
 

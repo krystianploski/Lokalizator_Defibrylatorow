@@ -1,11 +1,11 @@
-package com.example.lokalizator_defibrylatorow;
+package com.example.defibrillatorlocator.data.model;
 
 import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
 
 /**
- * Główny model danych DTO reprezentujący pojedynczy obiekt defibrylatora AED w formacie GeoJSON.
+ * Main Data Transfer Object (DTO) model representing a single AED defibrillator object in GeoJSON format.
  */
 public class Defibrillator {
 
@@ -15,52 +15,29 @@ public class Defibrillator {
     @SerializedName("properties")
     private Properties properties;
 
-    /**
-     * Zwraca dane przestrzenne / współrzędne defibrylatora.
-     *
-     * @return obiekt {@link Geometry}
-     */
     public Geometry getGeometry() {
         return geometry;
     }
 
-    /**
-     * Ustawia dane przestrzenne defibrylatora.
-     *
-     * @param geometry obiekt {@link Geometry}
-     */
     public void setGeometry(Geometry geometry) {
         this.geometry = geometry;
     }
 
-    /**
-     * Zwraca szczegółowe właściwości opisowe defibrylatora.
-     *
-     * @return obiekt {@link Properties}
-     */
     public Properties getProperties() {
         return properties;
     }
 
-    /**
-     * Ustawia właściwości opisowe defibrylatora.
-     *
-     * @param properties obiekt {@link Properties}
-     */
     public void setProperties(Properties properties) {
         this.properties = properties;
     }
 
     /**
-     * Reprezentuje geometrię położenia urządzenia w standardzie GeoJSON.
+     * Represents the spatial geometry of the device location in GeoJSON standard.
      */
     public static class Geometry {
         @SerializedName("type")
         private String type;
 
-        /**
-         * Współrzędne geograficzne zagnieżdżone w strukturze podwójnej listy {@code [[longitude, latitude]]}.
-         */
         @SerializedName("coordinates")
         private List<List<Double>> coordinates;
 
@@ -82,7 +59,7 @@ public class Defibrillator {
     }
 
     /**
-     * Szczegółowe właściwości opisowe urządzenia AED (adres, dostępność, opis).
+     * Detailed descriptive properties of the AED device (address, availability, description).
      */
     public static class Properties {
         @SerializedName("defibrillator_id")

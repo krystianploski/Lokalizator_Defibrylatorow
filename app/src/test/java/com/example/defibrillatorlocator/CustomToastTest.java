@@ -1,4 +1,6 @@
-package com.example.lokalizator_defibrylatorow;
+package com.example.defibrillatorlocator;
+
+import com.example.defibrillatorlocator.util.CustomToast;
 
 import org.junit.Test;
 import static org.junit.Assert.*;

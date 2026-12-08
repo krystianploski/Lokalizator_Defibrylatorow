@@ -23,7 +23,7 @@
             android:value="${MAPS_API_KEY}" />
 
         <activity
-            android:name=".DistrictSelectionActivity"
+            android:name=".ui.district.DistrictSelectionActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -32,11 +32,11 @@
         </activity>
 
         <activity
-            android:name=".MarkedMapActivity"
+            android:name=".ui.map.MarkedMapActivity"
             android:exported="true" />
 
         <activity
-            android:name=".DefibrillatorDetailsActivity"
+            android:name=".ui.details.DefibrillatorDetailsActivity"
             android:exported="false"
             android:label="@string/details_aed" />
 

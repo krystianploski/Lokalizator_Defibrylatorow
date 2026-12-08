@@ -11,14 +11,14 @@
     android:paddingBottom="10dp">
 
     <ImageView
-        android:id="@+id/toast_icon"
+        android:id="@+id/imgToastIcon"
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:contentDescription="@string/app_name"
         android:src="@drawable/aed_on_map_icon" />
 
     <TextView
-        android:id="@+id/toast_text"
+        android:id="@+id/tvToastText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"

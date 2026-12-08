@@ -1,6 +1,10 @@
-package com.example.lokalizator_defibrylatorow;
+package com.example.defibrillatorlocator.data.repository;
 
 import android.util.Log;
+
+import com.example.defibrillatorlocator.data.api.RetrofitClient;
+import com.example.defibrillatorlocator.data.api.WarsawOpenDataApi;
+import com.example.defibrillatorlocator.data.model.Defibrillator;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,51 +16,36 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Repozytorium odpowiedzialne za zarządzanie źródłami danych defibrylatorów AED.
- * <p>
- * Odpowiada za pobieranie danych zdalnych z serwera Otwartych Danych Warszawy
- * oraz dostarczanie zapasowych danych demonstracyjnych (mock data) w przypadku braku połączenia.
- * </p>
+ * Repository responsible for managing AED defibrillator data sources.
  */
 public class DefibrillatorRepository {
 
     private static final String TAG = "DefibrillatorRepo";
 
     /**
-     * Interfejs zwrotny (callback) przekazujący wyniki asynchronicznego pobierania danych.
+     * Callback interface for asynchronous data loading results.
      */
     public interface OnDataReadyCallback {
-        /**
-         * Wywoływana w przypadku pomyślnego pobrania i sparsowania listy defibrylatorów.
-         *
-         * @param defibrillators lista pobranych obiektów {@link Defibrillator}
-         */
         void onSuccess(List<Defibrillator> defibrillators);
-
-        /**
-         * Wywoływana w przypadku błędu sieciowego, autoryzacji lub serwera.
-         *
-         * @param errorMessage czytelny opis błędu
-         */
         void onError(String errorMessage);
     }
 
     /**
-     * Pobiera asynchronicznie pełną listę defibrylatorów AED z API Warszawy.
+     * Asynchronously fetches the full list of AED defibrillators from Warsaw API.
      *
-     * @param token    klucz API / token JWT
-     * @param callback obiekt nasłuchujący odpowiedzi
+     * @param token    API key / token
+     * @param callback response listener
      */
     public void fetchAllDefibrillators(String token, final OnDataReadyCallback callback) {
-        Log.d(TAG, "Rozpoczynam pobieranie danych AED z serwera Warszawy...");
-        OtwarteDaneWarszawyAPI api = RetrofitClient.getApiService();
+        Log.d(TAG, "Fetching AED data from Warsaw server...");
+        WarsawOpenDataApi api = RetrofitClient.getApiService();
 
         Call<List<Defibrillator>> call = api.getDefibrillators(token);
 
         call.enqueue(new Callback<List<Defibrillator>>() {
             @Override
             public void onResponse(Call<List<Defibrillator>> call, Response<List<Defibrillator>> response) {
-                Log.d(TAG, "Otrzymano odpowiedź z serwera. Kod HTTP: " + response.code());
+                Log.d(TAG, "Server response received. HTTP Code: " + response.code());
 
                 if (response.isSuccessful() && response.body() != null) {
                     List<Defibrillator> defibrillatorsList = response.body();
@@ -82,21 +71,21 @@ public class DefibrillatorRepository {
 
             @Override
             public void onFailure(Call<List<Defibrillator>> call, Throwable t) {
-                Log.e(TAG, "Krytyczny błąd sieci!", t);
+                Log.e(TAG, "Network error!", t);
                 callback.onError("Błąd sieci: " + t.getMessage());
             }
         });
     }
 
     /**
-     * Generuje zestaw testowych (statycznych) danych defibrylatorów na potrzeby demonstracyjne lub trybu offline.
+     * Generates mock AED data for demonstration or offline mode.
      *
-     * @param callback obiekt nasłuchujący odpowiedzi
+     * @param callback response listener
      */
     public void fetchMockData(OnDataReadyCallback callback) {
         List<Defibrillator> mockList = new ArrayList<>();
 
-        // URZĄDZENIE 1: URZĄD DZIELNICY MOKOTÓW
+        // DEVICE 1: MOKOTÓW DISTRICT OFFICE
         Defibrillator def1 = new Defibrillator();
         Defibrillator.Geometry geo1 = new Defibrillator.Geometry();
         geo1.setType("Point");
@@ -120,7 +109,7 @@ public class DefibrillatorRepository {
         def1.setProperties(prop1);
         mockList.add(def1);
 
-        // URZĄDZENIE 2: RYNEK STAREGO MIASTA
+        // DEVICE 2: OLD TOWN SQUARE
         Defibrillator def2 = new Defibrillator();
         Defibrillator.Geometry geo2 = new Defibrillator.Geometry();
         geo2.setType("Point");

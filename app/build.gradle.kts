@@ -6,18 +6,10 @@ plugins {
 }
 
 // Wczytanie pliku local.properties
-
-//Tworze obiekt Properties (tak jak plik .properties, to jest słownik, czyli dane w formacie klucz - wartość)
 val localProperties = Properties()
-
-//Pobieram referencję do pliku local.properties
 val localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exists()) {
-
-    //Otwieram strumień do pliku local.properties, .use automatycznie zamknie plik po zakończeniu działania
     localPropertiesFile.inputStream().use {
-
-        //Wczytuje zawartość pliku
         localProperties.load(it)
     }
 }
@@ -25,23 +17,23 @@ if (localPropertiesFile.exists()) {
 // Główna konfiguracja modułu aplikacji
 android {
     // Identyfikator przestrzeni nazw dla wygenerowanych klas (R, BuildConfig, itp.)
-    namespace = "com.example.lokalizator_defibrylatorow"
+    namespace = "com.example.defibrillatorlocator"
 
-    // Poziom API używany do kompilacji (tu: Android 16 / API 36)
+    // Poziom API używany do kompilacji (Android 15 / SDK 36)
     compileSdk = 36
 
     // Domyślna konfiguracja wspólna dla wszystkich wariantów builda (debug i release)
     defaultConfig {
-        // Unikalny identyfikator aplikacji w Google Play (raz ustawiony, nie powinien się zmieniać)
-        applicationId = "com.example.lokalizator_defibrylatorow"
+        // Unikalny identyfikator aplikacji w Google Play
+        applicationId = "com.example.defibrillatorlocator"
 
         // Minimalna wersja Androida: API 24 (Android 7.0 Nougat)
         minSdk = 24
 
-        // Docelowa wersja Androida, na której aplikacja była testowana (API 36)
+        // Docelowa wersja Androida, na której aplikacja była testowana (SDK 36)
         targetSdk = 36
 
-        // Wewnętrzny numer wersji (musi być zwiększany przed każdą publikacją w sklepie)
+        // Wewnętrzny numer wersji
         versionCode = 1
 
         // Nazwa wersji wyświetlana użytkownikowi
@@ -56,8 +48,6 @@ android {
 
         // Wstrzyknięcie klucza API Warszawy do kodu Javy
         val warsawApiKey = localProperties.getProperty("WARSAW_API_KEY")?.trim('"') ?: ""
-        //Czyta wartość pod WARSAW_API_KEY
-        //Automatycznie pisze klasę Javy o nazwie BuildConfig z polem z moim kluczem
         buildConfigField("String", "WARSAW_API_KEY", "\"$warsawApiKey\"")
     }
 
@@ -66,8 +56,7 @@ android {
         // ViewBinding: bezpieczne, kompilowane odwołania do widoków zamiast findViewById
         viewBinding = true
 
-        // Pozwalam na generacje tej klasy (domyślnie jest to wyłączone)
-        // Przydaje sie przy chowaniu API z Warszawy
+        // Pozwalam na generację klasy BuildConfig
         buildConfig = true
     }
 
@@ -93,7 +82,7 @@ android {
     }
 }
 
-// Zależności (biblioteki zewnętrzne)
+// Zależności (biblioteki zewnętrzne) – zdefiniowane w Version Catalog (libs.versions.toml)
 dependencies {
 
     // Podstawowe biblioteki AndroidX (UI, kompatybilność, layouty)
@@ -110,20 +99,20 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
 
     // Retrofit + OkHttp – komunikacja HTTP z API Warszawy
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+    implementation(libs.retrofit)
+    implementation(libs.converter.gson)
+    implementation(libs.okhttp)
+    implementation(libs.logging.interceptor)
 
     // Kotlin Coroutines – asynchroniczne operacje (np. zapytania sieciowe)
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
 
     // AndroidX Lifecycle – ViewModel, LiveData, lifecycle-aware components
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
-    implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.8.4")
+    implementation(libs.lifecycle.viewmodel.ktx)
+    implementation(libs.lifecycle.runtime.ktx)
+    implementation(libs.lifecycle.livedata.ktx)
 
     // Google Maps SDK – wyświetlanie mapy z lokalizacją defibrylatorów
-    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation(libs.play.services.maps)
 }

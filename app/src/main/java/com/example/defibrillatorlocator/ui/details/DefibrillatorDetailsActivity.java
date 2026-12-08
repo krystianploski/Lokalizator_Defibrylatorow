@@ -1,4 +1,4 @@
-package com.example.lokalizator_defibrylatorow;
+package com.example.defibrillatorlocator.ui.details;
 
 import android.os.Bundle;
 import android.widget.Button;
@@ -6,12 +6,10 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.defibrillatorlocator.R;
+
 /**
- * Aktywność prezentująca pełne i szczegółowe informacje o wybranym urządzeniu AED.
- * <p>
- * Odbiera szczegółowe dane przekazane w {@link Bundle} z widoku mapy {@link MarkedMapActivity}
- * i uzupełnia dynamicznie elementy interfejsu użytkownika z widoku {@code activity_defibrillator_details.xml}.
- * </p>
+ * Activity presenting detailed information about a selected AED device.
  */
 public class DefibrillatorDetailsActivity extends AppCompatActivity {
 

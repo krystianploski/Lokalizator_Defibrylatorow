@@ -1,10 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.LokalizatorDefibrylatorow" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize dark theme -->
+        <!-- Customize dark theme for AED Rescue theme -->
         <item name="colorPrimary">@color/aed_green</item>
         <item name="colorPrimaryDark">#000000</item>
-        <item name="colorSecondary">@color/aed_accent_blue</item>
+        <item name="colorSecondary">@color/aed_accent_amber</item>
         <item name="android:statusBarColor">#121212</item>
+        <item name="android:windowBackground">@color/bg_main</item>
     </style>
 </resources>

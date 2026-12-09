@@ -33,7 +33,7 @@ public class CustomToast {
             TextView text = layout.findViewById(R.id.tvToastText);
 
             if (icon != null) {
-                icon.setImageResource(R.drawable.aed_on_map_icon);
+                icon.setImageResource(R.drawable.ic_aed_logo);
             }
             if (text != null) {
                 text.setText(message);

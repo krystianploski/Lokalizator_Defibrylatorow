@@ -11,4 +11,8 @@
     <color name="spinner_border">#424242</color>
     <color name="toast_bg">#2A2A2A</color>
     <color name="toast_text">#E6E1E5</color>
+
+    <!-- Button State Selector Colors (Dark Mode) -->
+    <color name="btn_bg_disabled">#333333</color>
+    <color name="btn_text_disabled">#666666</color>
 </resources>

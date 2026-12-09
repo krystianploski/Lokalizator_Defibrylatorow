@@ -15,7 +15,7 @@
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:contentDescription="@string/app_name"
-        android:src="@drawable/aed_on_map_icon" />
+        android:src="@drawable/ic_aed_logo" />
 
     <TextView
         android:id="@+id/tvToastText"

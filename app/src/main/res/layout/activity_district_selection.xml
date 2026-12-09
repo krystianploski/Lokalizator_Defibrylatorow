@@ -1,56 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_main"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="32dp">
+    android:padding="24dp"
+    tools:context="com.example.defibrillatorlocator.ui.district.DistrictSelectionActivity">
 
     <ImageView
         android:id="@+id/imgDistrictSelectionLogo"
         android:layout_width="140dp"
         android:layout_height="140dp"
-        android:layout_marginBottom="24dp"
         android:contentDescription="@string/app_name"
-        android:src="@drawable/aed_on_map_icon" />
+        android:src="@drawable/ic_aed_logo"
+        app:layout_constraintBottom_toTopOf="@+id/tvAppTitle"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_chainStyle="packed" />
 
     <TextView
+        android:id="@+id/tvAppTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
+        android:layout_marginTop="24dp"
         android:text="@string/app_name"
         android:textColor="@color/text_primary"
         android:textSize="24sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@+id/tvAppSubtitle"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/imgDistrictSelectionLogo" />
 
     <TextView
-        android:layout_width="wrap_content"
+        android:id="@+id/tvAppSubtitle"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="32dp"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
         android:text="@string/Choose_district_to_locate_nearest_AED"
         android:textColor="@color/text_secondary"
-        android:textSize="14sp" />
+        android:textSize="14sp"
+        app:layout_constraintBottom_toTopOf="@+id/spinnerDistrict"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvAppTitle" />
 
     <Spinner
         android:id="@+id/spinnerDistrict"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
+        android:layout_marginTop="32dp"
         android:background="@drawable/spinner_background"
-        android:entries="@array/warsaw_districts"
         android:minHeight="48dp"
-        android:padding="12dp" />
+        android:padding="12dp"
+        android:popupBackground="@color/card_bg"
+        app:layout_constraintBottom_toTopOf="@+id/btnStartMap"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvAppSubtitle" />
 
     <Button
         android:id="@+id/btnStartMap"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
         android:backgroundTint="@color/btn_bg_selector"
+        android:enabled="false"
         android:padding="12dp"
         android:text="@string/show_the_map"
         android:textColor="@color/btn_text_selector"
         android:textSize="16sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/spinnerDistrict" />
 
-</LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

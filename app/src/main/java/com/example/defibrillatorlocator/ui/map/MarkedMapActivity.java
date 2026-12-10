@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -15,6 +16,7 @@ import com.example.defibrillatorlocator.R;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
 import com.example.defibrillatorlocator.ui.details.DefibrillatorDetailsActivity;
 import com.example.defibrillatorlocator.util.CustomToast;
+import com.example.defibrillatorlocator.util.DistrictUtils;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
@@ -73,7 +75,7 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     }
 
     @Override
-    public void onMapReady(GoogleMap googleMap) {
+    public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
 
         int currentNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -119,78 +121,24 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
             displayDefibrillatorsOnMap();
         }
 
-        String district = getIntent().getStringExtra("SELECTED_DISTRICT");
+        Intent intent = getIntent();
+        boolean hasCustomCamera = intent != null && intent.getBooleanExtra("HAS_CUSTOM_CAMERA", false);
 
-        if (district != null) {
-            LatLng targetLocation;
-            float zoomLevel = 13.0f;
+        LatLng targetLocation;
+        float zoomLevel;
 
-            switch (district) {
-                case "Bemowo":
-                    targetLocation = new LatLng(52.2546, 20.9084);
-                    break;
-                case "Białołęka":
-                    targetLocation = new LatLng(52.3344, 20.9872);
-                    break;
-                case "Bielany":
-                    targetLocation = new LatLng(52.2898, 20.9358);
-                    break;
-                case "Mokotów":
-                    targetLocation = new LatLng(52.1939, 21.0315);
-                    break;
-                case "Ochota":
-                    targetLocation = new LatLng(52.2206, 20.9734);
-                    break;
-                case "Praga-Północ":
-                    targetLocation = new LatLng(52.2551, 21.0368);
-                    break;
-                case "Praga-Południe":
-                    targetLocation = new LatLng(52.2393, 21.0845);
-                    break;
-                case "Rembertów":
-                    targetLocation = new LatLng(52.2587, 21.1638);
-                    break;
-                case "Śródmieście":
-                    targetLocation = new LatLng(52.2319, 21.0067);
-                    break;
-                case "Targówek":
-                    targetLocation = new LatLng(52.2910, 21.0485);
-                    break;
-                case "Ursus":
-                    targetLocation = new LatLng(52.1976, 20.8833);
-                    break;
-                case "Ursynów":
-                    targetLocation = new LatLng(52.1485, 21.0453);
-                    break;
-                case "Wawer":
-                    targetLocation = new LatLng(52.1960, 21.1777);
-                    break;
-                case "Wesoła":
-                    targetLocation = new LatLng(52.2548, 21.2238);
-                    break;
-                case "Wilanów":
-                    targetLocation = new LatLng(52.1657, 21.0909);
-                    break;
-                case "Włochy":
-                    targetLocation = new LatLng(52.1884, 20.9485);
-                    break;
-                case "Wola":
-                    targetLocation = new LatLng(52.2361, 20.9575);
-                    break;
-                case "Żoliborz":
-                    targetLocation = new LatLng(52.2685, 20.9822);
-                    break;
-                default:
-                    targetLocation = new LatLng(52.237049, 21.017532);
-                    zoomLevel = 11.0f;
-                    break;
-            }
-
-            mMap.animateCamera(CameraUpdateFactory.newLatLngZoom(targetLocation, zoomLevel));
+        if (hasCustomCamera) {
+            double lat = intent.getDoubleExtra("CAMERA_LAT", 52.237049);
+            double lng = intent.getDoubleExtra("CAMERA_LNG", 21.017532);
+            zoomLevel = intent.getFloatExtra("CAMERA_ZOOM", 13.0f);
+            targetLocation = new LatLng(lat, lng);
         } else {
-            LatLng warsaw = new LatLng(52.237049, 21.017532);
-            mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(warsaw, 11f));
+            String district = intent != null ? intent.getStringExtra("SELECTED_DISTRICT") : null;
+            targetLocation = DistrictUtils.getDistrictCenter(district);
+            zoomLevel = DistrictUtils.getDistrictZoom(district);
         }
+
+        mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(targetLocation, zoomLevel));
     }
 
     private BitmapDescriptor getCustomMarkerIcon() {

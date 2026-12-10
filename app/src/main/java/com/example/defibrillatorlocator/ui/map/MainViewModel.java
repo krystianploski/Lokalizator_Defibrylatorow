@@ -33,11 +33,11 @@ public class MainViewModel extends ViewModel {
     private static final String API_TOKEN = BuildConfig.WARSAW_API_KEY;
 
     public MainViewModel() {
-        this.repository = new DefibrillatorRepository();
+        this.repository = DefibrillatorRepository.getInstance();
     }
 
     public MainViewModel(DefibrillatorRepository repository) {
-        this.repository = repository;
+        this.repository = repository != null ? repository : DefibrillatorRepository.getInstance();
     }
 
     public LiveData<List<Defibrillator>> getDefibrillatorsLiveData() {
@@ -56,8 +56,23 @@ public class MainViewModel extends ViewModel {
         return toastMessageLiveData;
     }
 
+    public void checkAndConsumePendingToast() {
+        String pending = repository.consumePendingToastMessage();
+        if (pending != null && !pending.isEmpty()) {
+            toastMessageLiveData.setValue(pending);
+        }
+    }
+
     public void fetchDefibrillators() {
         if (Boolean.TRUE.equals(isLoadingLiveData.getValue())) {
+            return;
+        }
+
+        if (repository.hasCachedData()) {
+            Log.d(TAG, "Loading AED data from repository cache...");
+            isLoadingLiveData.setValue(false);
+            defibrillatorsLiveData.setValue(repository.getCachedDefibrillators());
+            checkAndConsumePendingToast();
             return;
         }
 
@@ -70,7 +85,7 @@ public class MainViewModel extends ViewModel {
                 stopAutomaticRetry();
                 isLoadingLiveData.setValue(false);
                 defibrillatorsLiveData.setValue(defibrillators);
-                toastMessageLiveData.setValue("Pomyślnie załadowano " + defibrillators.size() + " urządzeń z API");
+                checkAndConsumePendingToast();
             }
 
             @Override
@@ -85,15 +100,17 @@ public class MainViewModel extends ViewModel {
                         @Override
                         public void onSuccess(List<Defibrillator> mockDefibrillators) {
                             defibrillatorsLiveData.setValue(mockDefibrillators);
+                            checkAndConsumePendingToast();
                         }
 
                         @Override
                         public void onError(String error) {
                         }
                     });
+                } else {
+                    checkAndConsumePendingToast();
                 }
 
-                toastMessageLiveData.setValue("Błąd API Warszawy. Ponawiam za 10s...");
                 startAutomaticRetry();
             }
         });

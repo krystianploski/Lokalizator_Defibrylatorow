@@ -64,9 +64,12 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
             }
         });
 
-        viewModel.getToastMessageLiveData().observe(this, message -> {
-            if (message != null && !message.isEmpty()) {
-                CustomToast.show(MarkedMapActivity.this, message);
+        viewModel.getToastEventLiveData().observe(this, event -> {
+            if (event != null) {
+                String message = event.getContentIfNotHandled();
+                if (message != null && !message.isEmpty()) {
+                    CustomToast.show(MarkedMapActivity.this, message);
+                }
             }
         });
 

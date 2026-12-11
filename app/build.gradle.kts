@@ -80,6 +80,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 // Zależności (biblioteki zewnętrzne) – zdefiniowane w Version Catalog (libs.versions.toml)

@@ -11,24 +11,29 @@ import androidx.lifecycle.ViewModel;
 import com.example.defibrillatorlocator.BuildConfig;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
 import com.example.defibrillatorlocator.data.repository.DefibrillatorRepository;
+import com.example.defibrillatorlocator.util.Event;
 
 import java.util.List;
 
 /**
  * ViewModel for {@link MarkedMapActivity} implementing MVVM architecture pattern.
+ * Manages UI state, data loading, single-shot Toast events, and automatic retry countdowns.
  */
 public class MainViewModel extends ViewModel {
 
     private static final String TAG = "MainViewModel";
+    private static final int RETRY_INTERVAL_SECONDS = 10;
 
     private final DefibrillatorRepository repository;
     private final MutableLiveData<List<Defibrillator>> defibrillatorsLiveData = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoadingLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessageLiveData = new MutableLiveData<>();
-    private final MutableLiveData<String> toastMessageLiveData = new MutableLiveData<>();
+    private final MutableLiveData<Event<String>> toastEventLiveData = new MutableLiveData<>();
+    private final MutableLiveData<Integer> retryCountdownLiveData = new MutableLiveData<>(0);
 
-    private final Handler autoRetryHandler = new Handler(Looper.getMainLooper());
-    private Runnable retryRunnable;
+    private Handler retryTickerHandler;
+    private Runnable countdownRunnable;
+    private int currentCountdownSeconds = 0;
 
     private static final String API_TOKEN = BuildConfig.WARSAW_API_KEY;
 
@@ -38,6 +43,30 @@ public class MainViewModel extends ViewModel {
 
     public MainViewModel(DefibrillatorRepository repository) {
         this.repository = repository != null ? repository : DefibrillatorRepository.getInstance();
+    }
+
+    private Handler getRetryTickerHandler() {
+        if (retryTickerHandler == null) {
+            try {
+                if (Looper.getMainLooper() != null) {
+                    retryTickerHandler = new Handler(Looper.getMainLooper());
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return retryTickerHandler;
+    }
+
+    private <T> void setLiveDataValue(MutableLiveData<T> liveData, T value) {
+        try {
+            if (Looper.getMainLooper() != null && Looper.getMainLooper().getThread() == Thread.currentThread()) {
+                liveData.setValue(value);
+            } else {
+                liveData.postValue(value);
+            }
+        } catch (Exception e) {
+            liveData.postValue(value);
+        }
     }
 
     public LiveData<List<Defibrillator>> getDefibrillatorsLiveData() {
@@ -52,14 +81,18 @@ public class MainViewModel extends ViewModel {
         return errorMessageLiveData;
     }
 
-    public LiveData<String> getToastMessageLiveData() {
-        return toastMessageLiveData;
+    public LiveData<Event<String>> getToastEventLiveData() {
+        return toastEventLiveData;
+    }
+
+    public LiveData<Integer> getRetryCountdownLiveData() {
+        return retryCountdownLiveData;
     }
 
     public void checkAndConsumePendingToast() {
         String pending = repository.consumePendingToastMessage();
         if (pending != null && !pending.isEmpty()) {
-            toastMessageLiveData.setValue(pending);
+            setLiveDataValue(toastEventLiveData, new Event<>(pending));
         }
     }
 
@@ -70,36 +103,36 @@ public class MainViewModel extends ViewModel {
 
         if (repository.hasCachedData()) {
             Log.d(TAG, "Loading AED data from repository cache...");
-            isLoadingLiveData.setValue(false);
-            defibrillatorsLiveData.setValue(repository.getCachedDefibrillators());
+            setLiveDataValue(isLoadingLiveData, false);
+            setLiveDataValue(defibrillatorsLiveData, repository.getCachedDefibrillators());
             checkAndConsumePendingToast();
             return;
         }
 
-        isLoadingLiveData.setValue(true);
+        setLiveDataValue(isLoadingLiveData, true);
         Log.d(TAG, "Starting AED data fetching from repository...");
 
         repository.fetchAllDefibrillators(API_TOKEN, new DefibrillatorRepository.OnDataReadyCallback() {
             @Override
             public void onSuccess(List<Defibrillator> defibrillators) {
                 stopAutomaticRetry();
-                isLoadingLiveData.setValue(false);
-                defibrillatorsLiveData.setValue(defibrillators);
+                setLiveDataValue(isLoadingLiveData, false);
+                setLiveDataValue(defibrillatorsLiveData, defibrillators);
                 checkAndConsumePendingToast();
             }
 
             @Override
             public void onError(String errorMessage) {
                 Log.e(TAG, "Data fetching error in ViewModel: " + errorMessage);
-                isLoadingLiveData.setValue(false);
-                errorMessageLiveData.setValue(errorMessage);
+                setLiveDataValue(isLoadingLiveData, false);
+                setLiveDataValue(errorMessageLiveData, errorMessage);
 
                 List<Defibrillator> currentList = defibrillatorsLiveData.getValue();
                 if (currentList == null || currentList.isEmpty()) {
                     repository.fetchMockData(new DefibrillatorRepository.OnDataReadyCallback() {
                         @Override
                         public void onSuccess(List<Defibrillator> mockDefibrillators) {
-                            defibrillatorsLiveData.setValue(mockDefibrillators);
+                            setLiveDataValue(defibrillatorsLiveData, mockDefibrillators);
                             checkAndConsumePendingToast();
                         }
 
@@ -118,19 +151,43 @@ public class MainViewModel extends ViewModel {
 
     private void startAutomaticRetry() {
         stopAutomaticRetry();
+        currentCountdownSeconds = RETRY_INTERVAL_SECONDS;
+        setLiveDataValue(retryCountdownLiveData, currentCountdownSeconds);
 
-        retryRunnable = () -> {
-            Log.d(TAG, "10 seconds passed! Retrying request to server...");
-            fetchDefibrillators();
+        countdownRunnable = new Runnable() {
+            @Override
+            public void run() {
+                currentCountdownSeconds--;
+                if (currentCountdownSeconds > 0) {
+                    setLiveDataValue(retryCountdownLiveData, currentCountdownSeconds);
+                    Handler handler = getRetryTickerHandler();
+                    if (handler != null) {
+                        handler.postDelayed(this, 1000);
+                    }
+                } else {
+                    setLiveDataValue(retryCountdownLiveData, 0);
+                    Log.d(TAG, "Countdown finished! Retrying request to server...");
+                    fetchDefibrillators();
+                }
+            }
         };
 
-        autoRetryHandler.postDelayed(retryRunnable, 10000);
+        Handler handler = getRetryTickerHandler();
+        if (handler != null) {
+            handler.postDelayed(countdownRunnable, 1000);
+        }
     }
 
     public void stopAutomaticRetry() {
-        if (retryRunnable != null) {
-            autoRetryHandler.removeCallbacks(retryRunnable);
+        if (countdownRunnable != null) {
+            Handler handler = getRetryTickerHandler();
+            if (handler != null) {
+                handler.removeCallbacks(countdownRunnable);
+            }
+            countdownRunnable = null;
         }
+        currentCountdownSeconds = 0;
+        setLiveDataValue(retryCountdownLiveData, 0);
     }
 
     @Override

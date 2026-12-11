@@ -95,6 +95,10 @@ dependencies {
     implementation(libs.activity)
     implementation(libs.constraintlayout)
 
+    // AndroidX Navigation Component
+    implementation(libs.navigation.fragment)
+    implementation(libs.navigation.ui)
+
     // Testy jednostkowe (JUnit)
     testImplementation(libs.junit)
 

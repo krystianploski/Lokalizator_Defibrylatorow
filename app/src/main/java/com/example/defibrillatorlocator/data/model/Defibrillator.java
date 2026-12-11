@@ -2,12 +2,15 @@ package com.example.defibrillatorlocator.data.model;
 
 import com.google.gson.annotations.SerializedName;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
  * Main Data Transfer Object (DTO) model representing a single AED defibrillator object in GeoJSON format.
  */
-public class Defibrillator {
+public class Defibrillator implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("geometry")
     private Geometry geometry;
@@ -34,7 +37,9 @@ public class Defibrillator {
     /**
      * Represents the spatial geometry of the device location in GeoJSON standard.
      */
-    public static class Geometry {
+    public static class Geometry implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         @SerializedName("type")
         private String type;
 
@@ -61,7 +66,9 @@ public class Defibrillator {
     /**
      * Detailed descriptive properties of the AED device (address, availability, description).
      */
-    public static class Properties {
+    public static class Properties implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         @SerializedName("defibrillator_id")
         private String defibrillatorId;
 

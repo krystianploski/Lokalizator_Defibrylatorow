@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/splashFragment">
+
+    <fragment
+        android:id="@+id/splashFragment"
+        android:name="com.example.defibrillatorlocator.ui.splash.SplashFragment"
+        android:label="SplashFragment"
+        tools:layout="@layout/fragment_splash">
+        <action
+            android:id="@+id/action_splashFragment_to_districtSelectionFragment"
+            app:destination="@id/districtSelectionFragment"
+            app:popUpTo="@id/splashFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/districtSelectionFragment"
+        android:name="com.example.defibrillatorlocator.ui.district.DistrictSelectionFragment"
+        android:label="DistrictSelectionFragment"
+        tools:layout="@layout/fragment_district_selection">
+        <action
+            android:id="@+id/action_districtSelectionFragment_to_mapFragment"
+            app:destination="@id/mapFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/mapFragment"
+        android:name="com.example.defibrillatorlocator.ui.map.MapFragment"
+        android:label="MapFragment"
+        tools:layout="@layout/fragment_map">
+        <argument
+            android:name="selectedDistrict"
+            app:argType="string"
+            android:defaultValue="Cała Warszawa" />
+        <argument
+            android:name="hasCustomCamera"
+            app:argType="boolean"
+            android:defaultValue="false" />
+        <argument
+            android:name="cameraLat"
+            app:argType="float"
+            android:defaultValue="52.237049" />
+        <argument
+            android:name="cameraLng"
+            app:argType="float"
+            android:defaultValue="21.017532" />
+        <argument
+            android:name="cameraZoom"
+            app:argType="float"
+            android:defaultValue="11.0" />
+        <action
+            android:id="@+id/action_mapFragment_to_defibrillatorDetailsFragment"
+            app:destination="@id/defibrillatorDetailsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/defibrillatorDetailsFragment"
+        android:name="com.example.defibrillatorlocator.ui.details.DefibrillatorDetailsFragment"
+        android:label="DefibrillatorDetailsFragment"
+        tools:layout="@layout/fragment_defibrillator_details">
+        <argument
+            android:name="defibrillator"
+            app:argType="com.example.defibrillatorlocator.data.model.Defibrillator"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
+
+</navigation>

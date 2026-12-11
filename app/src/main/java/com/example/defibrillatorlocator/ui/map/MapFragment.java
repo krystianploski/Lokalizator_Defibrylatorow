@@ -1,20 +1,25 @@
 package com.example.defibrillatorlocator.ui.map;
 
-import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.defibrillatorlocator.R;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
-import com.example.defibrillatorlocator.ui.details.DefibrillatorDetailsActivity;
+import com.example.defibrillatorlocator.navigation.DetailsNavArgs;
+import com.example.defibrillatorlocator.navigation.MapNavArgs;
 import com.example.defibrillatorlocator.util.CustomToast;
 import com.example.defibrillatorlocator.util.DistrictUtils;
 import com.google.android.gms.maps.CameraUpdateFactory;
@@ -31,31 +36,36 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import java.util.List;
 
 /**
- * Main map Activity presenting AED locations using MVVM pattern.
+ * Fragment presenting main AED interactive map using MVVM architecture and SafeArgs navigation.
  */
-public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class MapFragment extends Fragment implements OnMapReadyCallback {
 
-    private static final String TAG = "MarkedMapActivity";
+    private static final String TAG = "MapFragment";
 
     private MainViewModel viewModel;
     private GoogleMap mMap;
     private List<Defibrillator> downloadedDefibrillators;
     private BitmapDescriptor customMarkerIcon;
 
+    @Nullable
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_marked_map);
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_map, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
-        SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
-                .findFragmentById(R.id.mapFragment);
+        SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager()
+                .findFragmentById(R.id.mapFragmentContainer);
         if (mapFragment != null) {
             mapFragment.getMapAsync(this);
         }
 
-        viewModel.getDefibrillatorsLiveData().observe(this, defibrillators -> {
+        viewModel.getDefibrillatorsLiveData().observe(getViewLifecycleOwner(), defibrillators -> {
             if (defibrillators != null) {
                 downloadedDefibrillators = defibrillators;
                 if (mMap != null) {
@@ -64,16 +74,16 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
             }
         });
 
-        viewModel.getToastEventLiveData().observe(this, event -> {
+        viewModel.getToastEventLiveData().observe(getViewLifecycleOwner(), event -> {
             if (event != null) {
                 String message = event.getContentIfNotHandled();
-                if (message != null && !message.isEmpty()) {
-                    CustomToast.show(MarkedMapActivity.this, message);
+                if (message != null && !message.isEmpty() && getContext() != null) {
+                    CustomToast.show(getContext(), message);
                 }
             }
         });
 
-        Log.d(TAG, "MarkedMapActivity created. Initiating data fetch in ViewModel...");
+        Log.d(TAG, "MapFragment onViewCreated. Fetching defibrillators...");
         viewModel.fetchDefibrillators();
     }
 
@@ -81,41 +91,27 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
 
-        int currentNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
-            try {
-                boolean success = googleMap.setMapStyle(
-                        MapStyleOptions.loadRawResourceStyle(this, R.raw.map_style_dark));
-                if (!success) {
-                    Log.e(TAG, "Parsing dark map style failed.");
+        if (getContext() != null) {
+            int currentNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
+                try {
+                    boolean success = googleMap.setMapStyle(
+                            MapStyleOptions.loadRawResourceStyle(getContext(), R.raw.map_style_dark));
+                    if (!success) {
+                        Log.e(TAG, "Parsing dark map style failed.");
+                    }
+                } catch (Resources.NotFoundException e) {
+                    Log.e(TAG, "Dark map style resource not found", e);
                 }
-            } catch (Resources.NotFoundException e) {
-                Log.e(TAG, "Dark map style resource not found", e);
             }
         }
 
         mMap.setOnMarkerClickListener(marker -> {
             Defibrillator def = (Defibrillator) marker.getTag();
-
-            if (def != null && def.getProperties() != null) {
-                Intent intent = new Intent(MarkedMapActivity.this, DefibrillatorDetailsActivity.class);
-                Defibrillator.Properties props = def.getProperties();
-
-                intent.putExtra("aed_id", props.getDefibrillatorId());
-                intent.putExtra("aed_name", props.getLocationObjectName());
-                intent.putExtra("aed_street", props.getLocationStreet());
-                intent.putExtra("aed_building", props.getLocationBuilding());
-                intent.putExtra("aed_postcode", props.getLocationPostcode());
-                intent.putExtra("aed_city", props.getLocationCity());
-                intent.putExtra("aed_avail", props.getDeviceAvailability());
-                intent.putExtra("aed_access_desc", props.getDeviceAccessDescription());
-                intent.putExtra("aed_device_location", props.getDeviceLocation());
-                intent.putExtra("aed_loc_desc", props.getLocationDescription());
-                intent.putExtra("aed_public_access", props.getDevicePublicAccess());
-                intent.putExtra("aed_manufacturer", props.getDeviceManufacturer());
-                intent.putExtra("aed_desc", props.getDeviceDescription());
-
-                startActivity(intent);
+            if (def != null) {
+                DetailsNavArgs navArgs = new DetailsNavArgs(def);
+                NavHostFragment.findNavController(MapFragment.this)
+                        .navigate(R.id.action_mapFragment_to_defibrillatorDetailsFragment, navArgs.toBundle());
             }
             return true;
         });
@@ -124,19 +120,15 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
             displayDefibrillatorsOnMap();
         }
 
-        Intent intent = getIntent();
-        boolean hasCustomCamera = intent != null && intent.getBooleanExtra("HAS_CUSTOM_CAMERA", false);
-
+        MapNavArgs args = MapNavArgs.fromBundle(getArguments());
         LatLng targetLocation;
         float zoomLevel;
 
-        if (hasCustomCamera) {
-            double lat = intent.getDoubleExtra("CAMERA_LAT", 52.237049);
-            double lng = intent.getDoubleExtra("CAMERA_LNG", 21.017532);
-            zoomLevel = intent.getFloatExtra("CAMERA_ZOOM", 13.0f);
-            targetLocation = new LatLng(lat, lng);
+        if (args.isHasCustomCamera()) {
+            targetLocation = new LatLng(args.getCameraLat(), args.getCameraLng());
+            zoomLevel = args.getCameraZoom();
         } else {
-            String district = intent != null ? intent.getStringExtra("SELECTED_DISTRICT") : null;
+            String district = args.getSelectedDistrict();
             targetLocation = DistrictUtils.getDistrictCenter(district);
             zoomLevel = DistrictUtils.getDistrictZoom(district);
         }
@@ -145,7 +137,7 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
     }
 
     private BitmapDescriptor getCustomMarkerIcon() {
-        if (customMarkerIcon == null) {
+        if (customMarkerIcon == null && getContext() != null) {
             try {
                 Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
                 if (rawBitmap != null) {
@@ -164,7 +156,6 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
         if (mMap == null || downloadedDefibrillators == null) return;
 
         mMap.clear();
-
         BitmapDescriptor icon = getCustomMarkerIcon();
 
         for (Defibrillator def : downloadedDefibrillators) {
@@ -173,7 +164,6 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
                     !def.getGeometry().getCoordinates().isEmpty()) {
 
                 List<Double> coords = def.getGeometry().getCoordinates().get(0);
-
                 if (coords != null && coords.size() >= 2) {
                     double lon = coords.get(0);
                     double lat = coords.get(1);
@@ -204,7 +194,6 @@ public class MarkedMapActivity extends AppCompatActivity implements OnMapReadyCa
                     }
 
                     Marker marker = mMap.addMarker(markerOptions);
-
                     if (marker != null) {
                         marker.setTag(def);
                     }

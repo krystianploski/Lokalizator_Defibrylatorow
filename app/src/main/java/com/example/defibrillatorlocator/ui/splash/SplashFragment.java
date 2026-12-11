@@ -2,40 +2,48 @@ package com.example.defibrillatorlocator.ui.splash;
 
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
-import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.defibrillatorlocator.BuildConfig;
 import com.example.defibrillatorlocator.R;
 import com.example.defibrillatorlocator.data.repository.DefibrillatorRepository;
-import com.example.defibrillatorlocator.ui.district.DistrictSelectionActivity;
 
 /**
- * Welcome Splash Screen Activity with subtle entrance animation and background AED data pre-fetching.
+ * Fragment presenting welcome splash screen animation and background data pre-fetching.
  */
-public class SplashActivity extends AppCompatActivity {
+public class SplashFragment extends Fragment {
 
     private static final long SPLASH_DELAY_MS = 2000L;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable navigateRunnable;
 
+    @Nullable
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_splash);
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_splash, container, false);
+    }
 
-        ImageView imgLogo = findViewById(R.id.imgSplashLogo);
-        TextView tvTitle = findViewById(R.id.tvSplashTitle);
-        TextView tvSubtitle = findViewById(R.id.tvSplashSubtitle);
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
-        // Set initial invisible state for animation
+        ImageView imgLogo = view.findViewById(R.id.imgSplashLogo);
+        TextView tvTitle = view.findViewById(R.id.tvSplashTitle);
+        TextView tvSubtitle = view.findViewById(R.id.tvSplashSubtitle);
+
         if (imgLogo != null) {
             imgLogo.setScaleX(0.7f);
             imgLogo.setScaleY(0.7f);
@@ -48,7 +56,6 @@ public class SplashActivity extends AppCompatActivity {
             tvSubtitle.setAlpha(0.0f);
         }
 
-        // Start entrance animations
         if (imgLogo != null && tvTitle != null && tvSubtitle != null) {
             ObjectAnimator scaleX = ObjectAnimator.ofFloat(imgLogo, "scaleX", 0.7f, 1.0f);
             ObjectAnimator scaleY = ObjectAnimator.ofFloat(imgLogo, "scaleY", 0.7f, 1.0f);
@@ -63,22 +70,21 @@ public class SplashActivity extends AppCompatActivity {
             animatorSet.start();
         }
 
-        // Initiate background AED data pre-fetch
         DefibrillatorRepository.getInstance().fetchAllDefibrillators(BuildConfig.WARSAW_API_KEY, null);
 
-        // Schedule smooth transition to District Selection Screen
         navigateRunnable = () -> {
-            Intent intent = new Intent(SplashActivity.this, DistrictSelectionActivity.class);
-            startActivity(intent);
-            finish();
+            if (isAdded()) {
+                NavHostFragment.findNavController(SplashFragment.this)
+                        .navigate(R.id.action_splashFragment_to_districtSelectionFragment);
+            }
         };
 
         handler.postDelayed(navigateRunnable, SPLASH_DELAY_MS);
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    public void onDestroyView() {
+        super.onDestroyView();
         if (navigateRunnable != null) {
             handler.removeCallbacks(navigateRunnable);
         }

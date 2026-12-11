@@ -23,26 +23,13 @@
             android:value="${MAPS_API_KEY}" />
 
         <activity
-            android:name=".ui.splash.SplashActivity"
+            android:name=".ui.main.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".ui.district.DistrictSelectionActivity"
-            android:exported="true" />
-
-        <activity
-            android:name=".ui.map.MarkedMapActivity"
-            android:exported="true" />
-
-        <activity
-            android:name=".ui.details.DefibrillatorDetailsActivity"
-            android:exported="false"
-            android:label="@string/details_aed" />
 
     </application>
 </manifest>

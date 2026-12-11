@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="20dp"
-        tools:context="com.example.defibrillatorlocator.ui.district.DistrictSelectionActivity">
+        tools:context="com.example.defibrillatorlocator.ui.district.DistrictSelectionFragment">
 
         <ImageView
             android:id="@+id/imgDistrictSelectionLogo"
@@ -80,8 +80,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
-                <fragment
-                    android:id="@+id/previewMapFragment"
+                <androidx.fragment.app.FragmentContainerView
+                    android:id="@+id/previewMapFragmentContainer"
                     android:name="com.google.android.gms.maps.SupportMapFragment"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />

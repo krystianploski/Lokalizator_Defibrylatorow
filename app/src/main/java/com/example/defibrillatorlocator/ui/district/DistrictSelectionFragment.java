@@ -1,15 +1,16 @@
 package com.example.defibrillatorlocator.ui.district;
 
 import android.annotation.SuppressLint;
-import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -17,13 +18,15 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.defibrillatorlocator.BuildConfig;
 import com.example.defibrillatorlocator.R;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
 import com.example.defibrillatorlocator.data.repository.DefibrillatorRepository;
-import com.example.defibrillatorlocator.ui.map.MarkedMapActivity;
+import com.example.defibrillatorlocator.navigation.MapNavArgs;
 import com.example.defibrillatorlocator.util.CustomToast;
 import com.example.defibrillatorlocator.util.DistrictUtils;
 import com.google.android.gms.maps.CameraUpdateFactory;
@@ -40,11 +43,11 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import java.util.List;
 
 /**
- * Entry activity allowing district selection with an interactive live map preview.
+ * Fragment allowing district selection with live interactive map preview.
  */
-public class DistrictSelectionActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class DistrictSelectionFragment extends Fragment implements OnMapReadyCallback {
 
-    private static final String TAG = "DistrictSelection";
+    private static final String TAG = "DistrictSelectionFrag";
 
     private GoogleMap previewMap;
     private Spinner districtSpinner;
@@ -55,16 +58,21 @@ public class DistrictSelectionActivity extends AppCompatActivity implements OnMa
     private List<Defibrillator> cachedDefibrillators;
     private String currentSelectedDistrict;
 
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_district_selection, container, false);
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_district_selection);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
 
-        scrollViewDistrict = findViewById(R.id.scrollViewDistrict);
-        mapTouchOverlay = findViewById(R.id.mapTouchOverlay);
-        districtSpinner = findViewById(R.id.spinnerDistrict);
-        btnStartMap = findViewById(R.id.btnStartMap);
+        scrollViewDistrict = view.findViewById(R.id.scrollViewDistrict);
+        mapTouchOverlay = view.findViewById(R.id.mapTouchOverlay);
+        districtSpinner = view.findViewById(R.id.spinnerDistrict);
+        btnStartMap = view.findViewById(R.id.btnStartMap);
 
         if (mapTouchOverlay != null) {
             mapTouchOverlay.setOnTouchListener((v, event) -> {
@@ -82,25 +90,27 @@ public class DistrictSelectionActivity extends AppCompatActivity implements OnMa
             });
         }
 
-        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
-                this,
-                R.array.warsaw_districts,
-                R.layout.spinner_item
-        );
-        adapter.setDropDownViewResource(R.layout.spinner_dropdown_item);
-        districtSpinner.setAdapter(adapter);
+        if (getContext() != null) {
+            ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
+                    getContext(),
+                    R.array.warsaw_districts,
+                    R.layout.spinner_item
+            );
+            adapter.setDropDownViewResource(R.layout.spinner_dropdown_item);
+            districtSpinner.setAdapter(adapter);
+        }
 
         btnStartMap.setEnabled(false);
 
-        SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
-                .findFragmentById(R.id.previewMapFragment);
+        SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager()
+                .findFragmentById(R.id.previewMapFragmentContainer);
         if (mapFragment != null) {
             mapFragment.getMapAsync(this);
         }
 
         districtSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
                 boolean isValidSelection = position > 0;
                 btnStartMap.setEnabled(isValidSelection);
 
@@ -118,29 +128,33 @@ public class DistrictSelectionActivity extends AppCompatActivity implements OnMa
 
         btnStartMap.setOnClickListener(v -> {
             if (districtSpinner.getSelectedItem() == null) {
-                CustomToast.show(DistrictSelectionActivity.this, "Proszę wybrać dzielnicę");
+                CustomToast.show(getContext(), "Proszę wybrać dzielnicę");
                 return;
             }
 
             String selectedDistrict = districtSpinner.getSelectedItem().toString();
-
             if (selectedDistrict.equals("Wybierz dzielnicę...")) {
-                CustomToast.show(DistrictSelectionActivity.this, "Proszę wybrać dzielnicę");
+                CustomToast.show(getContext(), "Proszę wybrać dzielnicę");
                 return;
             }
 
-            Intent intent = new Intent(DistrictSelectionActivity.this, MarkedMapActivity.class);
-            intent.putExtra("SELECTED_DISTRICT", selectedDistrict);
+            boolean hasCustom = false;
+            double lat = 52.237049;
+            double lng = 21.017532;
+            float zoom = 11.0f;
 
             if (previewMap != null) {
                 CameraPosition cameraPosition = previewMap.getCameraPosition();
-                intent.putExtra("HAS_CUSTOM_CAMERA", true);
-                intent.putExtra("CAMERA_LAT", cameraPosition.target.latitude);
-                intent.putExtra("CAMERA_LNG", cameraPosition.target.longitude);
-                intent.putExtra("CAMERA_ZOOM", cameraPosition.zoom);
+                hasCustom = true;
+                lat = cameraPosition.target.latitude;
+                lng = cameraPosition.target.longitude;
+                zoom = cameraPosition.zoom;
             }
 
-            startActivity(intent);
+            MapNavArgs navArgs = new MapNavArgs(selectedDistrict, hasCustom, lat, lng, zoom);
+
+            NavHostFragment.findNavController(DistrictSelectionFragment.this)
+                    .navigate(R.id.action_districtSelectionFragment_to_mapFragment, navArgs.toBundle());
         });
 
         loadDefibrillatorDataForPreview();
@@ -150,16 +164,18 @@ public class DistrictSelectionActivity extends AppCompatActivity implements OnMa
     public void onMapReady(@NonNull GoogleMap googleMap) {
         previewMap = googleMap;
 
-        int currentNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
-            try {
-                boolean success = googleMap.setMapStyle(
-                        MapStyleOptions.loadRawResourceStyle(this, R.raw.map_style_dark));
-                if (!success) {
-                    Log.e(TAG, "Parsing dark map style failed.");
+        if (getContext() != null) {
+            int currentNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
+                try {
+                    boolean success = googleMap.setMapStyle(
+                            MapStyleOptions.loadRawResourceStyle(getContext(), R.raw.map_style_dark));
+                    if (!success) {
+                        Log.e(TAG, "Parsing dark map style failed.");
+                    }
+                } catch (Resources.NotFoundException e) {
+                    Log.e(TAG, "Dark map style resource not found", e);
                 }
-            } catch (Resources.NotFoundException e) {
-                Log.e(TAG, "Dark map style resource not found", e);
             }
         }
 
@@ -187,7 +203,9 @@ public class DistrictSelectionActivity extends AppCompatActivity implements OnMa
                 @Override
                 public void onSuccess(List<Defibrillator> defibrillators) {
                     cachedDefibrillators = defibrillators;
-                    runOnUiThread(() -> updatePreviewMapForDistrict(currentSelectedDistrict));
+                    if (getActivity() != null) {
+                        getActivity().runOnUiThread(() -> updatePreviewMapForDistrict(currentSelectedDistrict));
+                    }
                 }
 
                 @Override
@@ -253,7 +271,7 @@ public class DistrictSelectionActivity extends AppCompatActivity implements OnMa
     }
 
     private BitmapDescriptor getCustomMarkerIcon() {
-        if (customMarkerIcon == null) {
+        if (customMarkerIcon == null && getContext() != null) {
             try {
                 Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
                 if (rawBitmap != null) {

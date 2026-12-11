@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_main"
     android:padding="32dp"
-    tools:context="com.example.defibrillatorlocator.ui.splash.SplashActivity">
+    tools:context="com.example.defibrillatorlocator.ui.splash.SplashFragment">
 
     <LinearLayout
         android:id="@+id/layoutSplashContent"

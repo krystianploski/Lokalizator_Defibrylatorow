@@ -101,6 +101,7 @@ dependencies {
 
     // Testy jednostkowe (JUnit)
     testImplementation(libs.junit)
+    testImplementation("androidx.arch.core:core-testing:2.2.0")
 
     // Testy instrumentacyjne (UI tests na urządzeniu / emulatorze)
     androidTestImplementation(libs.ext.junit)
@@ -123,4 +124,8 @@ dependencies {
 
     // Google Maps SDK – wyświetlanie mapy z lokalizacją defibrylatorów
     implementation(libs.play.services.maps)
+
+    // Room Database – baza danych dla punktów AED (offline cache + ulubione)
+    implementation(libs.room.runtime)
+    annotationProcessor(libs.room.compiler)
 }

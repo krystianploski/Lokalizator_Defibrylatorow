@@ -30,6 +30,7 @@ public class MainViewModel extends ViewModel {
     private final MutableLiveData<String> errorMessageLiveData = new MutableLiveData<>();
     private final MutableLiveData<Event<String>> toastEventLiveData = new MutableLiveData<>();
     private final MutableLiveData<Integer> retryCountdownLiveData = new MutableLiveData<>(0);
+    private final MutableLiveData<Boolean> isFavoritesFilterActiveLiveData = new MutableLiveData<>(false);
 
     private Handler retryTickerHandler;
     private Runnable countdownRunnable;
@@ -59,11 +60,7 @@ public class MainViewModel extends ViewModel {
 
     private <T> void setLiveDataValue(MutableLiveData<T> liveData, T value) {
         try {
-            if (Looper.getMainLooper() != null && Looper.getMainLooper().getThread() == Thread.currentThread()) {
-                liveData.setValue(value);
-            } else {
-                liveData.postValue(value);
-            }
+            liveData.setValue(value);
         } catch (Exception e) {
             liveData.postValue(value);
         }
@@ -87,6 +84,29 @@ public class MainViewModel extends ViewModel {
 
     public LiveData<Integer> getRetryCountdownLiveData() {
         return retryCountdownLiveData;
+    }
+
+    public LiveData<Boolean> getIsFavoritesFilterActiveLiveData() {
+        return isFavoritesFilterActiveLiveData;
+    }
+
+    public void toggleFavoritesFilter() {
+        boolean current = Boolean.TRUE.equals(isFavoritesFilterActiveLiveData.getValue());
+        setLiveDataValue(isFavoritesFilterActiveLiveData, !current);
+    }
+
+    public void setFavoritesFilterActive(boolean active) {
+        setLiveDataValue(isFavoritesFilterActiveLiveData, active);
+    }
+
+    public void toggleFavorite(Defibrillator def) {
+        if (def == null) return;
+        boolean newFavState = !def.isFavorite();
+        repository.setFavoriteStatus(def, newFavState, () -> {
+            setLiveDataValue(defibrillatorsLiveData, repository.getCachedDefibrillators());
+            String toastMsg = newFavState ? "Dodano lokalizację AED do ulubionych ⭐" : "Usunięto z ulubionych";
+            setLiveDataValue(toastEventLiveData, new Event<>(toastMsg));
+        });
     }
 
     public void checkAndConsumePendingToast() {

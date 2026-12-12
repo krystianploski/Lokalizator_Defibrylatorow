@@ -44,6 +44,17 @@
                     android:text="@string/id_urzadzenia_000"
                     android:textColor="@color/aed_green_light_text"
                     android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btnToggleFavorite"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="#FFFFFF"
+                    android:text="@string/add_to_favorites"
+                    android:textColor="@color/aed_green"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 

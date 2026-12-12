@@ -40,7 +40,7 @@ public class RetrofitClient {
     public static WarsawOpenDataApi getApiService() {
         if (retrofit == null) {
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-            logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+            logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
 
             Interceptor userAgentInterceptor = chain -> {
                 Request originalRequest = chain.request();
@@ -81,6 +81,8 @@ public class RetrofitClient {
             }
 
             OkHttpClient client = builder
+                    .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
                     .addInterceptor(userAgentInterceptor)
                     .addInterceptor(logging)
                     .build();

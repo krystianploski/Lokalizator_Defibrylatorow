@@ -1,17 +1,23 @@
 package com.example.defibrillatorlocator.ui.map;
 
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -46,6 +52,8 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     private GoogleMap mMap;
     private List<Defibrillator> downloadedDefibrillators;
     private BitmapDescriptor customMarkerIcon;
+    private BitmapDescriptor favoriteMarkerIcon;
+    private Button btnFilterFavorites;
 
     @Nullable
     @Override
@@ -58,6 +66,11 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         super.onViewCreated(view, savedInstanceState);
 
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        btnFilterFavorites = view.findViewById(R.id.btnFilterFavorites);
+
+        if (btnFilterFavorites != null) {
+            btnFilterFavorites.setOnClickListener(v -> viewModel.toggleFavoritesFilter());
+        }
 
         SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager()
                 .findFragmentById(R.id.mapFragmentContainer);
@@ -71,6 +84,37 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 if (mMap != null) {
                     displayDefibrillatorsOnMap();
                 }
+            }
+        });
+
+        viewModel.getIsFavoritesFilterActiveLiveData().observe(getViewLifecycleOwner(), filterActive -> {
+            boolean active = Boolean.TRUE.equals(filterActive);
+            if (btnFilterFavorites != null && getContext() != null) {
+                if (active) {
+                    btnFilterFavorites.setText(R.string.filter_favorites);
+                    btnFilterFavorites.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#E65100")));
+                } else {
+                    btnFilterFavorites.setText(R.string.filter_all);
+                    btnFilterFavorites.setBackgroundTintList(ColorStateList.valueOf(
+                            ContextCompat.getColor(getContext(), R.color.aed_green)));
+                }
+            }
+
+            if (active && downloadedDefibrillators != null) {
+                boolean hasFavorites = false;
+                for (Defibrillator def : downloadedDefibrillators) {
+                    if (def != null && def.isFavorite()) {
+                        hasFavorites = true;
+                        break;
+                    }
+                }
+                if (!hasFavorites && getContext() != null) {
+                    CustomToast.show(getContext(), "Brak ulubionych lokalizacji AED. Dodaj je w szczegółach.");
+                }
+            }
+
+            if (mMap != null) {
+                displayDefibrillatorsOnMap();
             }
         });
 
@@ -136,30 +180,76 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(targetLocation, zoomLevel));
     }
 
-    private BitmapDescriptor getCustomMarkerIcon() {
-        if (customMarkerIcon == null && getContext() != null) {
-            try {
-                Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
-                if (rawBitmap != null) {
-                    int sizePx = (int) (48 * getResources().getDisplayMetrics().density);
-                    Bitmap scaledBitmap = Bitmap.createScaledBitmap(rawBitmap, sizePx, sizePx, true);
-                    customMarkerIcon = BitmapDescriptorFactory.fromBitmap(scaledBitmap);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Error loading AED marker icon: " + e.getMessage());
+    private BitmapDescriptor getCustomMarkerIcon(boolean isFavorite) {
+        if (isFavorite) {
+            if (favoriteMarkerIcon == null && getContext() != null) {
+                favoriteMarkerIcon = createMarkerBitmap(true);
             }
+            return favoriteMarkerIcon;
+        } else {
+            if (customMarkerIcon == null && getContext() != null) {
+                customMarkerIcon = createMarkerBitmap(false);
+            }
+            return customMarkerIcon;
         }
-        return customMarkerIcon;
+    }
+
+    private BitmapDescriptor createMarkerBitmap(boolean isFavorite) {
+        try {
+            Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
+            if (rawBitmap != null) {
+                int sizePx = (int) (48 * getResources().getDisplayMetrics().density);
+                Bitmap scaledBitmap = Bitmap.createScaledBitmap(rawBitmap, sizePx, sizePx, true);
+
+                if (!isFavorite) {
+                    return BitmapDescriptorFactory.fromBitmap(scaledBitmap);
+                }
+
+                Bitmap resultBitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(resultBitmap);
+                canvas.drawBitmap(scaledBitmap, 0, 0, null);
+
+                int badgeRadius = (int) (10 * getResources().getDisplayMetrics().density);
+                int badgeCenterX = sizePx - badgeRadius;
+                int badgeCenterY = badgeRadius;
+
+                Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                circlePaint.setColor(Color.parseColor("#FFD700"));
+                canvas.drawCircle(badgeCenterX, badgeCenterY, badgeRadius, circlePaint);
+
+                Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                borderPaint.setStyle(Paint.Style.STROKE);
+                borderPaint.setColor(Color.WHITE);
+                borderPaint.setStrokeWidth(3f);
+                canvas.drawCircle(badgeCenterX, badgeCenterY, badgeRadius, borderPaint);
+
+                Paint starPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                starPaint.setColor(Color.BLACK);
+                starPaint.setTextSize(badgeRadius * 1.3f);
+                starPaint.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText("★", badgeCenterX, badgeCenterY + (badgeRadius * 0.4f), starPaint);
+
+                return BitmapDescriptorFactory.fromBitmap(resultBitmap);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error generating marker icon: " + e.getMessage());
+        }
+        return BitmapDescriptorFactory.defaultMarker(isFavorite ? BitmapDescriptorFactory.HUE_YELLOW : BitmapDescriptorFactory.HUE_RED);
     }
 
     private void displayDefibrillatorsOnMap() {
         if (mMap == null || downloadedDefibrillators == null) return;
 
         mMap.clear();
-        BitmapDescriptor icon = getCustomMarkerIcon();
+        boolean isFilterFavoritesOnly = Boolean.TRUE.equals(viewModel.getIsFavoritesFilterActiveLiveData().getValue());
 
         for (Defibrillator def : downloadedDefibrillators) {
-            if (def != null && def.getGeometry() != null &&
+            if (def == null) continue;
+            if (isFilterFavoritesOnly && !def.isFavorite()) {
+                continue;
+            }
+
+            if (def.getGeometry() != null &&
                     def.getGeometry().getCoordinates() != null &&
                     !def.getGeometry().getCoordinates().isEmpty()) {
 
@@ -183,6 +273,12 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                             snippet = props.getDeviceLocation();
                         }
                     }
+
+                    if (def.isFavorite()) {
+                        title = "⭐ " + title;
+                    }
+
+                    BitmapDescriptor icon = getCustomMarkerIcon(def.isFavorite());
 
                     MarkerOptions markerOptions = new MarkerOptions()
                             .position(position)

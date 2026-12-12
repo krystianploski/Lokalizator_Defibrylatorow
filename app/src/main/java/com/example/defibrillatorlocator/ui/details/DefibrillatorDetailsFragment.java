@@ -42,10 +42,29 @@ public class DefibrillatorDetailsFragment extends Fragment {
         TextView tvPublicAccess = view.findViewById(R.id.tvDetailsPublicAccess);
         TextView tvManufacturer = view.findViewById(R.id.tvDetailsManufacturer);
         TextView tvDescription = view.findViewById(R.id.tvDetailsDescription);
+        Button btnToggleFavorite = view.findViewById(R.id.btnToggleFavorite);
         Button btnBack = view.findViewById(R.id.btnBack);
 
         DetailsNavArgs args = DetailsNavArgs.fromBundle(getArguments());
         Defibrillator def = args.getDefibrillator();
+
+        if (def != null) {
+            updateFavoriteButtonState(btnToggleFavorite, def.isFavorite());
+
+            if (btnToggleFavorite != null) {
+                btnToggleFavorite.setOnClickListener(v -> {
+                    boolean newFavState = !def.isFavorite();
+                    com.example.defibrillatorlocator.data.repository.DefibrillatorRepository.getInstance()
+                            .setFavoriteStatus(def, newFavState, () -> {
+                                if (getContext() != null) {
+                                    String msg = newFavState ? "Dodano lokalizację AED do ulubionych ⭐" : "Usunięto z ulubionych";
+                                    com.example.defibrillatorlocator.util.CustomToast.show(getContext(), msg);
+                                }
+                                updateFavoriteButtonState(btnToggleFavorite, newFavState);
+                            });
+                });
+            }
+        }
 
         if (def != null && def.getProperties() != null) {
             Defibrillator.Properties props = def.getProperties();
@@ -85,6 +104,15 @@ public class DefibrillatorDetailsFragment extends Fragment {
 
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> NavHostFragment.findNavController(DefibrillatorDetailsFragment.this).navigateUp());
+        }
+    }
+
+    private void updateFavoriteButtonState(Button btn, boolean isFavorite) {
+        if (btn == null) return;
+        if (isFavorite) {
+            btn.setText(R.string.remove_from_favorites);
+        } else {
+            btn.setText(R.string.add_to_favorites);
         }
     }
 }

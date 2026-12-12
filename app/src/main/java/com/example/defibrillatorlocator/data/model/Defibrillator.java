@@ -18,6 +18,16 @@ public class Defibrillator implements Serializable {
     @SerializedName("properties")
     private Properties properties;
 
+    private boolean isFavorite = false;
+
+    public boolean isFavorite() {
+        return isFavorite;
+    }
+
+    public void setFavorite(boolean favorite) {
+        isFavorite = favorite;
+    }
+
     public Geometry getGeometry() {
         return geometry;
     }

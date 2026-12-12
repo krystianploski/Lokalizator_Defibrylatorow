@@ -231,7 +231,6 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
         previewMap.clear();
 
         List<Defibrillator> previewList = DistrictUtils.filterDefibrillatorsForDistrict(cachedDefibrillators, district, 15);
-        BitmapDescriptor icon = getCustomMarkerIcon();
 
         for (Defibrillator def : previewList) {
             if (def != null && def.getGeometry() != null &&
@@ -256,6 +255,12 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
                         }
                     }
 
+                    if (def.isFavorite()) {
+                        title = "⭐ " + title;
+                    }
+
+                    BitmapDescriptor icon = getCustomMarkerIcon(def.isFavorite());
+
                     MarkerOptions options = new MarkerOptions()
                             .position(position)
                             .title(title);
@@ -270,19 +275,61 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
         }
     }
 
-    private BitmapDescriptor getCustomMarkerIcon() {
-        if (customMarkerIcon == null && getContext() != null) {
-            try {
-                Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
-                if (rawBitmap != null) {
-                    int sizePx = (int) (36 * getResources().getDisplayMetrics().density);
-                    Bitmap scaledBitmap = Bitmap.createScaledBitmap(rawBitmap, sizePx, sizePx, true);
-                    customMarkerIcon = BitmapDescriptorFactory.fromBitmap(scaledBitmap);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Error loading marker icon: " + e.getMessage());
+    private BitmapDescriptor favoriteMarkerIcon;
+
+    private BitmapDescriptor getCustomMarkerIcon(boolean isFavorite) {
+        if (isFavorite) {
+            if (favoriteMarkerIcon == null && getContext() != null) {
+                favoriteMarkerIcon = createMarkerBitmap(true);
             }
+            return favoriteMarkerIcon;
+        } else {
+            if (customMarkerIcon == null && getContext() != null) {
+                customMarkerIcon = createMarkerBitmap(false);
+            }
+            return customMarkerIcon;
         }
-        return customMarkerIcon;
+    }
+
+    private BitmapDescriptor createMarkerBitmap(boolean isFavorite) {
+        try {
+            Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
+            if (rawBitmap != null) {
+                int sizePx = (int) (36 * getResources().getDisplayMetrics().density);
+                Bitmap scaledBitmap = Bitmap.createScaledBitmap(rawBitmap, sizePx, sizePx, true);
+
+                if (!isFavorite) {
+                    return BitmapDescriptorFactory.fromBitmap(scaledBitmap);
+                }
+
+                Bitmap resultBitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas canvas = new android.graphics.Canvas(resultBitmap);
+                canvas.drawBitmap(scaledBitmap, 0, 0, null);
+
+                int badgeRadius = (int) (8 * getResources().getDisplayMetrics().density);
+                int badgeCenterX = sizePx - badgeRadius;
+
+                android.graphics.Paint circlePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                circlePaint.setColor(android.graphics.Color.parseColor("#FFD700"));
+                canvas.drawCircle(badgeCenterX, badgeRadius, badgeRadius, circlePaint);
+
+                android.graphics.Paint borderPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                borderPaint.setStyle(android.graphics.Paint.Style.STROKE);
+                borderPaint.setColor(android.graphics.Color.WHITE);
+                borderPaint.setStrokeWidth(2f);
+                canvas.drawCircle(badgeCenterX, badgeRadius, badgeRadius, borderPaint);
+
+                android.graphics.Paint starPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                starPaint.setColor(android.graphics.Color.BLACK);
+                starPaint.setTextSize(badgeRadius * 1.3f);
+                starPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                canvas.drawText("★", badgeCenterX, badgeRadius + (badgeRadius * 0.4f), starPaint);
+
+                return BitmapDescriptorFactory.fromBitmap(resultBitmap);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error loading marker icon: " + e.getMessage());
+        }
+        return BitmapDescriptorFactory.defaultMarker(isFavorite ? BitmapDescriptorFactory.HUE_YELLOW : BitmapDescriptorFactory.HUE_RED);
     }
 }

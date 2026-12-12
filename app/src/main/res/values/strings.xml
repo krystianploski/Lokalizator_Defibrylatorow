@@ -25,6 +25,10 @@
     <string name="details_aed">Szczegóły AED</string>
     <string name="Choose_district_to_locate_nearest_AED">Wybierz dzielnicę, aby zlokalizować najbliższy AED</string>
     <string name="show_the_map">Pokaż mapę</string>
+    <string name="add_to_favorites">⭐ Dodaj do ulubionych</string>
+    <string name="remove_from_favorites">⭐ Usuń z ulubionych</string>
+    <string name="filter_all">Wszystkie AED</string>
+    <string name="filter_favorites">⭐ Tylko ulubione</string>
 
     <string-array name="warsaw_districts">
         <item>Wybierz dzielnicę...</item>

@@ -11,13 +11,15 @@ import androidx.lifecycle.ViewModel;
 import com.example.defibrillatorlocator.BuildConfig;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
 import com.example.defibrillatorlocator.data.repository.DefibrillatorRepository;
+import com.example.defibrillatorlocator.data.util.Resource;
 import com.example.defibrillatorlocator.util.Event;
 
 import java.util.List;
 
 /**
- * ViewModel for {@link MarkedMapActivity} implementing MVVM architecture pattern.
- * Manages UI state, data loading, single-shot Toast events, and automatic retry countdowns.
+ * ViewModel for main map UI implementing MVVM architecture pattern.
+ * Manages UI state via {@link Resource}, data loading, single-shot Toast events,
+ * and automatic retry countdowns.
  */
 public class MainViewModel extends ViewModel {
 
@@ -25,6 +27,7 @@ public class MainViewModel extends ViewModel {
     private static final int RETRY_INTERVAL_SECONDS = 10;
 
     private final DefibrillatorRepository repository;
+    private final MutableLiveData<Resource<List<Defibrillator>>> defibrillatorsResourceLiveData = new MutableLiveData<>();
     private final MutableLiveData<List<Defibrillator>> defibrillatorsLiveData = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoadingLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessageLiveData = new MutableLiveData<>();
@@ -66,6 +69,10 @@ public class MainViewModel extends ViewModel {
         }
     }
 
+    public LiveData<Resource<List<Defibrillator>>> getDefibrillatorsResourceLiveData() {
+        return defibrillatorsResourceLiveData;
+    }
+
     public LiveData<List<Defibrillator>> getDefibrillatorsLiveData() {
         return defibrillatorsLiveData;
     }
@@ -103,7 +110,9 @@ public class MainViewModel extends ViewModel {
         if (def == null) return;
         boolean newFavState = !def.isFavorite();
         repository.setFavoriteStatus(def, newFavState, () -> {
-            setLiveDataValue(defibrillatorsLiveData, repository.getCachedDefibrillators());
+            List<Defibrillator> cached = repository.getCachedDefibrillators();
+            setLiveDataValue(defibrillatorsLiveData, cached);
+            setLiveDataValue(defibrillatorsResourceLiveData, Resource.success(cached));
             String toastMsg = newFavState ? "Dodano lokalizację AED do ulubionych ⭐" : "Usunięto z ulubionych";
             setLiveDataValue(toastEventLiveData, new Event<>(toastMsg));
         });
@@ -123,47 +132,50 @@ public class MainViewModel extends ViewModel {
 
         if (repository.hasCachedData()) {
             Log.d(TAG, "Loading AED data from repository cache...");
+            List<Defibrillator> cached = repository.getCachedDefibrillators();
+            Resource<List<Defibrillator>> successRes = Resource.success(cached);
+            setLiveDataValue(defibrillatorsResourceLiveData, successRes);
             setLiveDataValue(isLoadingLiveData, false);
-            setLiveDataValue(defibrillatorsLiveData, repository.getCachedDefibrillators());
+            setLiveDataValue(defibrillatorsLiveData, cached);
             checkAndConsumePendingToast();
             return;
         }
 
         setLiveDataValue(isLoadingLiveData, true);
-        Log.d(TAG, "Starting AED data fetching from repository...");
+        setLiveDataValue(defibrillatorsResourceLiveData, Resource.loading(defibrillatorsLiveData.getValue()));
+        Log.d(TAG, "Starting AED data fetching from repository via Resource flow...");
 
-        repository.fetchAllDefibrillators(API_TOKEN, new DefibrillatorRepository.OnDataReadyCallback() {
-            @Override
-            public void onSuccess(List<Defibrillator> defibrillators) {
+        repository.fetchAllDefibrillators(API_TOKEN, (DefibrillatorRepository.OnResourceReadyCallback) resource -> {
+            setLiveDataValue(defibrillatorsResourceLiveData, resource);
+            setLiveDataValue(isLoadingLiveData, resource.isLoading());
+
+            if (resource.isSuccess()) {
                 stopAutomaticRetry();
-                setLiveDataValue(isLoadingLiveData, false);
-                setLiveDataValue(defibrillatorsLiveData, defibrillators);
+                setLiveDataValue(defibrillatorsLiveData, resource.getData());
                 checkAndConsumePendingToast();
-            }
-
-            @Override
-            public void onError(String errorMessage) {
-                Log.e(TAG, "Data fetching error in ViewModel: " + errorMessage);
-                setLiveDataValue(isLoadingLiveData, false);
-                setLiveDataValue(errorMessageLiveData, errorMessage);
-
-                List<Defibrillator> currentList = defibrillatorsLiveData.getValue();
-                if (currentList == null || currentList.isEmpty()) {
-                    repository.fetchMockData(new DefibrillatorRepository.OnDataReadyCallback() {
-                        @Override
-                        public void onSuccess(List<Defibrillator> mockDefibrillators) {
-                            setLiveDataValue(defibrillatorsLiveData, mockDefibrillators);
-                            checkAndConsumePendingToast();
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                        }
-                    });
+            } else if (resource.isError()) {
+                Log.e(TAG, "Data fetching error in ViewModel (Type: " + resource.getErrorType() + "): " + resource.getMessage());
+                setLiveDataValue(errorMessageLiveData, resource.getMessage());
+                if (resource.getData() != null && !resource.getData().isEmpty()) {
+                    setLiveDataValue(defibrillatorsLiveData, resource.getData());
                 } else {
-                    checkAndConsumePendingToast();
-                }
+                    List<Defibrillator> currentList = defibrillatorsLiveData.getValue();
+                    if (currentList == null || currentList.isEmpty()) {
+                        repository.fetchMockData(new DefibrillatorRepository.OnDataReadyCallback() {
+                            @Override
+                            public void onSuccess(List<Defibrillator> mockDefibrillators) {
+                                setLiveDataValue(defibrillatorsLiveData, mockDefibrillators);
+                                setLiveDataValue(defibrillatorsResourceLiveData, Resource.success(mockDefibrillators));
+                                checkAndConsumePendingToast();
+                            }
 
+                            @Override
+                            public void onError(String error) {
+                            }
+                        });
+                    }
+                }
+                checkAndConsumePendingToast();
                 startAutomaticRetry();
             }
         });

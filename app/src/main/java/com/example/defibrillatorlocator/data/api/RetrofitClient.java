@@ -6,6 +6,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import java.security.cert.X509Certificate;
+import java.util.concurrent.TimeUnit;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocketFactory;
@@ -20,7 +21,8 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 /**
- * Network client managing the Retrofit instance and OkHttp client configuration.
+ * Network client managing the Retrofit instance and OkHttp client configuration
+ * with TLS/SSL custom setup and headers optimized against WAF blocks.
  */
 public class RetrofitClient {
 
@@ -37,17 +39,20 @@ public class RetrofitClient {
      *
      * @return configured API interface for fetching AED data
      */
-    public static WarsawOpenDataApi getApiService() {
+    public static synchronized WarsawOpenDataApi getApiService() {
         if (retrofit == null) {
             HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
             logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
 
-            Interceptor userAgentInterceptor = chain -> {
+            Interceptor headersInterceptor = chain -> {
                 Request originalRequest = chain.request();
-                Request requestWithUserAgent = originalRequest.newBuilder()
-                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; Mobile) DefibrillatorLocator/1.0")
+                Request requestWithHeaders = originalRequest.newBuilder()
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 DefibrillatorLocator/1.0")
+                        .header("Accept", "application/json, text/plain, */*")
+                        .header("Accept-Language", "pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7")
+                        .header("Connection", "keep-alive")
                         .build();
-                return chain.proceed(requestWithUserAgent);
+                return chain.proceed(requestWithHeaders);
             };
 
             OkHttpClient.Builder builder = new OkHttpClient.Builder();
@@ -70,7 +75,7 @@ public class RetrofitClient {
                         }
                 };
 
-                SSLContext sslContext = SSLContext.getInstance("SSL");
+                SSLContext sslContext = SSLContext.getInstance("TLS");
                 sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
                 SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
 
@@ -81,9 +86,9 @@ public class RetrofitClient {
             }
 
             OkHttpClient client = builder
-                    .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                    .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                    .addInterceptor(userAgentInterceptor)
+                    .connectTimeout(12, TimeUnit.SECONDS)
+                    .readTimeout(18, TimeUnit.SECONDS)
+                    .addInterceptor(headersInterceptor)
                     .addInterceptor(logging)
                     .build();
 

@@ -70,7 +70,7 @@ public class SplashFragment extends Fragment {
             animatorSet.start();
         }
 
-        DefibrillatorRepository.getInstance().fetchAllDefibrillators(BuildConfig.WARSAW_API_KEY, null);
+        DefibrillatorRepository.getInstance().fetchAllDefibrillators(BuildConfig.WARSAW_API_KEY, (DefibrillatorRepository.OnResourceReadyCallback) null);
 
         navigateRunnable = () -> {
             if (isAdded()) {

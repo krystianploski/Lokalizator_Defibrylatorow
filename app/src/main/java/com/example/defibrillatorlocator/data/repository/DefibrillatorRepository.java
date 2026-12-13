@@ -5,11 +5,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.defibrillatorlocator.data.api.NetworkErrorHandler;
 import com.example.defibrillatorlocator.data.api.RetrofitClient;
 import com.example.defibrillatorlocator.data.api.WarsawOpenDataApi;
 import com.example.defibrillatorlocator.data.local.database.AppDatabase;
 import com.example.defibrillatorlocator.data.local.entity.AedEntity;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
+import com.example.defibrillatorlocator.data.util.Resource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,8 +30,9 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 /**
- * Repository responsible for managing AED defibrillator data sources, caching (memory & Room database),
- * favorite location state, and queued notifications.
+ * Repository acting as the single source of truth for AED defibrillator data,
+ * managing Retrofit network communication, Room database caching, mock fallback,
+ * favorite status persistence, and standardized {@link Resource} state emitting.
  */
 public class DefibrillatorRepository {
 
@@ -36,11 +42,16 @@ public class DefibrillatorRepository {
     private List<Defibrillator> cachedDefibrillators;
     private String pendingToastMessage;
     private boolean isFetching = false;
-    private final List<OnDataReadyCallback> pendingCallbacks = new ArrayList<>();
+
+    private final List<OnResourceReadyCallback> pendingResourceCallbacks = new ArrayList<>();
 
     private AppDatabase database;
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
     private Handler mainHandler;
+
+    public interface OnResourceReadyCallback {
+        void onResourceReady(Resource<List<Defibrillator>> resource);
+    }
 
     public interface OnDataReadyCallback {
         void onSuccess(List<Defibrillator> defibrillators);
@@ -110,38 +121,40 @@ public class DefibrillatorRepository {
     }
 
     /**
-     * Asynchronously fetches the full list of AED defibrillators from Warsaw API with Room offline cache fallback.
+     * Fetches defibrillators using {@link Resource} wrapper callback.
      *
-     * @param token    API key / token
-     * @param callback response listener
+     * @param token    authorization token
+     * @param callback resource listener
      */
-    public synchronized void fetchAllDefibrillators(String token, final OnDataReadyCallback callback) {
+    public synchronized void fetchAllDefibrillators(String token, final OnResourceReadyCallback callback) {
         if (hasCachedData()) {
             Log.d(TAG, "Returning cached AED data (" + cachedDefibrillators.size() + " items)");
             if (callback != null) {
-                callback.onSuccess(cachedDefibrillators);
+                callback.onResourceReady(Resource.success(cachedDefibrillators));
             }
             return;
         }
 
         if (callback != null) {
-            pendingCallbacks.add(callback);
+            pendingResourceCallbacks.add(callback);
         }
 
         if (isFetching) {
-            Log.d(TAG, "Fetch already in progress. Registered listener.");
+            Log.d(TAG, "Fetch already in progress. Listener registered.");
             return;
         }
 
         isFetching = true;
-        Log.d(TAG, "Fetching AED data from Warsaw server...");
+        notifyCallbacks(Resource.loading(cachedDefibrillators));
+
+        Log.d(TAG, "Fetching AED data from Warsaw server via Retrofit...");
         WarsawOpenDataApi api = RetrofitClient.getApiService();
 
         Call<List<Defibrillator>> call = api.getDefibrillators(token);
 
         call.enqueue(new Callback<List<Defibrillator>>() {
             @Override
-            public void onResponse(Call<List<Defibrillator>> call, Response<List<Defibrillator>> response) {
+            public void onResponse(@NonNull Call<List<Defibrillator>> call, @NonNull Response<List<Defibrillator>> response) {
                 Log.d(TAG, "Server response received. HTTP Code: " + response.code());
 
                 if (response.isSuccessful() && response.body() != null) {
@@ -149,52 +162,52 @@ public class DefibrillatorRepository {
                     if (!defibrillatorsList.isEmpty()) {
                         saveNetworkDataToRoomAndCache(defibrillatorsList);
                     } else {
-                        handleError("Lista obiektów w odpowiedzi jest pusta.");
+                        handleFetchError("Lista obiektów w odpowiedzi API jest pusta.", Resource.ErrorType.SERVER_ERROR, null);
                     }
                 } else {
-                    StringBuilder errorBuilder = new StringBuilder("Błąd serwera. Kod HTTP: ").append(response.code());
-                    try {
-                        if (response.errorBody() != null) {
-                            String errStr = response.errorBody().string();
-                            if (!errStr.isEmpty()) {
-                                errorBuilder.append(" - ").append(errStr);
-                            }
-                        }
-                    } catch (Exception ignored) {
-                    }
-                    handleError(errorBuilder.toString());
+                    NetworkErrorHandler.Details errorDetails = NetworkErrorHandler.analyzeHttpResponse(
+                            response.code(), response.errorBody(), response.headers());
+                    handleFetchError(errorDetails.message, errorDetails.errorType, null);
                 }
             }
 
             @Override
-            public void onFailure(Call<List<Defibrillator>> call, Throwable t) {
-                Log.e(TAG, "Network error!", t);
-                handleError("Błąd sieci: " + t.getMessage());
+            public void onFailure(@NonNull Call<List<Defibrillator>> call, @NonNull Throwable t) {
+                Log.e(TAG, "Network call failed!", t);
+                NetworkErrorHandler.Details errorDetails = NetworkErrorHandler.analyzeThrowable(t);
+                handleFetchError(errorDetails.message, errorDetails.errorType, t);
             }
         });
     }
 
-    private synchronized void notifyCallbacksSuccess(List<Defibrillator> defibrillators) {
-        isFetching = false;
-        List<OnDataReadyCallback> callbacksToNotify = new ArrayList<>(pendingCallbacks);
-        pendingCallbacks.clear();
-        runOnMainOrSync(() -> {
-            for (OnDataReadyCallback cb : callbacksToNotify) {
-                if (cb != null) {
-                    cb.onSuccess(defibrillators);
-                }
+    /**
+     * Legacy overload for backward compatibility with existing listeners.
+     */
+    public synchronized void fetchAllDefibrillators(String token, final OnDataReadyCallback callback) {
+        fetchAllDefibrillators(token, resource -> {
+            if (callback == null) return;
+            if (resource.getData() != null && !resource.getData().isEmpty()) {
+                callback.onSuccess(resource.getData());
+            } else if (resource.isError()) {
+                callback.onError(resource.getMessage() != null ? resource.getMessage() : "Błąd pobierania danych");
+            } else if (resource.isSuccess()) {
+                callback.onSuccess(resource.getData());
             }
         });
     }
 
-    private synchronized void notifyCallbacksError(String errorMessage) {
-        isFetching = false;
-        List<OnDataReadyCallback> callbacksToNotify = new ArrayList<>(pendingCallbacks);
-        pendingCallbacks.clear();
+    private synchronized void notifyCallbacks(Resource<List<Defibrillator>> resource) {
+        if (!resource.isLoading()) {
+            isFetching = false;
+        }
+        List<OnResourceReadyCallback> callbacksToNotify = new ArrayList<>(pendingResourceCallbacks);
+        if (!resource.isLoading()) {
+            pendingResourceCallbacks.clear();
+        }
         runOnMainOrSync(() -> {
-            for (OnDataReadyCallback cb : callbacksToNotify) {
+            for (OnResourceReadyCallback cb : callbacksToNotify) {
                 if (cb != null) {
-                    cb.onError(errorMessage);
+                    cb.onResourceReady(resource);
                 }
             }
         });
@@ -237,8 +250,9 @@ public class DefibrillatorRepository {
             }
 
             cachedDefibrillators = networkList;
-            setPendingToastMessage("Pomyślnie załadowano " + networkList.size() + " urządzeń z API");
-            notifyCallbacksSuccess(cachedDefibrillators);
+            String msg = "Pomyślnie załadowano " + networkList.size() + " urządzeń z API";
+            setPendingToastMessage(msg);
+            notifyCallbacks(Resource.success(cachedDefibrillators, msg));
         };
 
         if (database != null) {
@@ -248,8 +262,8 @@ public class DefibrillatorRepository {
         }
     }
 
-    private void handleError(String errorMessage) {
-        Log.e(TAG, "Data fetching error: " + errorMessage);
+    private void handleFetchError(String errorMessage, Resource.ErrorType errorType, @Nullable Throwable cause) {
+        Log.e(TAG, "Data fetching error: " + errorMessage + " (Type: " + errorType + ")");
 
         if (database != null) {
             databaseExecutor.execute(() -> {
@@ -269,36 +283,38 @@ public class DefibrillatorRepository {
                         }
                     }
                     cachedDefibrillators = offlineList;
-                    setPendingToastMessage("Brak połączenia z internetem. Załadowano " + offlineList.size() + " urządzeń z pamięci offline.");
-                    notifyCallbacksSuccess(cachedDefibrillators);
+                    String offlineMsg = "Brak połączenia z API (" + errorMessage + "). Załadowano " + offlineList.size() + " urządzeń z pamięci offline.";
+                    setPendingToastMessage(offlineMsg);
+                    notifyCallbacks(Resource.error(offlineMsg, cachedDefibrillators, errorType, cause));
                 } else {
-                    runOnMainOrSync(() -> loadMockDataFallback(errorMessage));
+                    runOnMainOrSync(() -> loadMockDataFallback(errorMessage, errorType, cause));
                 }
             });
         } else {
-            loadMockDataFallback(errorMessage);
+            loadMockDataFallback(errorMessage, errorType, cause);
         }
     }
 
-    private void loadMockDataFallback(String errorMessage) {
+    private void loadMockDataFallback(String errorMessage, Resource.ErrorType errorType, @Nullable Throwable cause) {
         if (!hasCachedData()) {
             fetchMockData(new OnDataReadyCallback() {
                 @Override
                 public void onSuccess(List<Defibrillator> mockDefibrillators) {
                     cachedDefibrillators = mockDefibrillators;
-                    setPendingToastMessage("Błąd API Warszawy. Załadowano dane zastępcze (" + mockDefibrillators.size() + " AED)");
-                    notifyCallbacksSuccess(mockDefibrillators);
+                    String mockMsg = "Błąd API Warszawy (" + errorMessage + "). Załadowano dane zastępcze (" + mockDefibrillators.size() + " AED)";
+                    setPendingToastMessage(mockMsg);
+                    notifyCallbacks(Resource.error(mockMsg, cachedDefibrillators, errorType, cause));
                 }
 
                 @Override
                 public void onError(String error) {
                     setPendingToastMessage("Błąd połączenia: " + errorMessage);
-                    notifyCallbacksError(errorMessage);
+                    notifyCallbacks(Resource.error(errorMessage, errorType, cause));
                 }
             });
         } else {
             setPendingToastMessage("Błąd API Warszawy. Ponawiam...");
-            notifyCallbacksError(errorMessage);
+            notifyCallbacks(Resource.error(errorMessage, cachedDefibrillators, errorType, cause));
         }
     }
 

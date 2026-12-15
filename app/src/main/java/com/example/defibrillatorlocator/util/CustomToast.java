@@ -21,6 +21,17 @@ public class CustomToast {
      * @param message text message to display
      */
     public static void show(Context context, String message) {
+        show(context, message, Toast.LENGTH_SHORT);
+    }
+
+    /**
+     * Displays a Toast notification with curved background, AED icon, message, and custom duration.
+     *
+     * @param context  application or activity context
+     * @param message  text message to display
+     * @param duration Toast.LENGTH_SHORT or Toast.LENGTH_LONG
+     */
+    public static void show(Context context, String message, int duration) {
         if (context == null || message == null || message.isEmpty()) {
             return;
         }
@@ -40,11 +51,11 @@ public class CustomToast {
             }
 
             Toast toast = new Toast(context.getApplicationContext());
-            toast.setDuration(Toast.LENGTH_SHORT);
+            toast.setDuration(duration);
             toast.setView(layout);
             toast.show();
         } catch (Exception e) {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, message, duration).show();
         }
     }
 }

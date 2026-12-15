@@ -99,6 +99,34 @@ public class DefibrillatorRepository {
     public void init(Context context) {
         if (context != null && database == null) {
             database = AppDatabase.getInstance(context.getApplicationContext());
+            loadInitialDataFromRoom();
+        }
+    }
+
+    private void loadInitialDataFromRoom() {
+        if (database != null && (cachedDefibrillators == null || cachedDefibrillators.isEmpty())) {
+            databaseExecutor.execute(() -> {
+                try {
+                    List<AedEntity> offlineEntities = database.aedDao().getAllAedsSync();
+                    if (offlineEntities != null && !offlineEntities.isEmpty()) {
+                        List<Defibrillator> offlineList = new ArrayList<>();
+                        for (AedEntity entity : offlineEntities) {
+                            Defibrillator def = entity.toDefibrillator();
+                            if (def != null) {
+                                offlineList.add(def);
+                            }
+                        }
+                        synchronized (DefibrillatorRepository.this) {
+                            if (cachedDefibrillators == null || cachedDefibrillators.isEmpty()) {
+                                cachedDefibrillators = offlineList;
+                                Log.d(TAG, "Loaded " + offlineList.size() + " AED locations from Room database at app start.");
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Error loading initial data from Room: " + e.getMessage());
+                }
+            });
         }
     }
 

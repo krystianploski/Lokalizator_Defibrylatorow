@@ -128,4 +128,7 @@ dependencies {
     // Room Database – baza danych dla punktów AED (offline cache + ulubione)
     implementation(libs.room.runtime)
     annotationProcessor(libs.room.compiler)
+
+    // WorkManager – okresowa synchronizacja danych AED w tle
+    implementation(libs.work.runtime)
 }

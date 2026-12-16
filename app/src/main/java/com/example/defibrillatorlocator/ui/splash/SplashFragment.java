@@ -21,14 +21,22 @@ import com.example.defibrillatorlocator.BuildConfig;
 import com.example.defibrillatorlocator.R;
 import com.example.defibrillatorlocator.data.repository.DefibrillatorRepository;
 
+import javax.inject.Inject;
+
+import dagger.hilt.android.AndroidEntryPoint;
+
 /**
- * Fragment presenting welcome splash screen animation and background data pre-fetching.
+ * Fragment presenting welcome splash screen animation and background data pre-fetching using Hilt injection.
  */
+@AndroidEntryPoint
 public class SplashFragment extends Fragment {
 
     private static final long SPLASH_DELAY_MS = 2000L;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable navigateRunnable;
+
+    @Inject
+    DefibrillatorRepository repository;
 
     @Nullable
     @Override
@@ -70,7 +78,8 @@ public class SplashFragment extends Fragment {
             animatorSet.start();
         }
 
-        DefibrillatorRepository.getInstance().fetchAllDefibrillators(BuildConfig.WARSAW_API_KEY, (DefibrillatorRepository.OnResourceReadyCallback) null);
+        DefibrillatorRepository repo = repository != null ? repository : DefibrillatorRepository.getInstance();
+        repo.fetchAllDefibrillators(BuildConfig.WARSAW_API_KEY, (DefibrillatorRepository.OnResourceReadyCallback) null);
 
         navigateRunnable = () -> {
             if (isAdded()) {

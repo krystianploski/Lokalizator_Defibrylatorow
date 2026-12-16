@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import com.example.defibrillatorlocator.data.api.NetworkErrorHandler;
 import com.example.defibrillatorlocator.data.api.RetrofitClient;
 import com.example.defibrillatorlocator.data.api.WarsawOpenDataApi;
+import com.example.defibrillatorlocator.data.local.dao.AedDao;
 import com.example.defibrillatorlocator.data.local.database.AppDatabase;
 import com.example.defibrillatorlocator.data.local.entity.AedEntity;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
@@ -25,6 +26,9 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -34,10 +38,14 @@ import retrofit2.Response;
  * managing Retrofit network communication, Room database caching, mock fallback,
  * favorite status persistence, and standardized {@link Resource} state emitting.
  */
+@Singleton
 public class DefibrillatorRepository {
 
     private static final String TAG = "DefibrillatorRepo";
-    private static DefibrillatorRepository instance;
+    private static volatile DefibrillatorRepository instance;
+
+    private final WarsawOpenDataApi api;
+    private AedDao aedDao;
 
     private List<Defibrillator> cachedDefibrillators;
     private String pendingToastMessage;
@@ -58,11 +66,42 @@ public class DefibrillatorRepository {
         void onError(String errorMessage);
     }
 
+    @Inject
+    public DefibrillatorRepository(WarsawOpenDataApi api, AedDao aedDao) {
+        this.api = api;
+        this.aedDao = aedDao;
+        synchronized (DefibrillatorRepository.class) {
+            instance = this;
+        }
+        if (this.aedDao != null) {
+            loadInitialDataFromRoom();
+        }
+    }
+
+    public DefibrillatorRepository() {
+        this(RetrofitClient.getApiService(), null);
+    }
+
     public static synchronized DefibrillatorRepository getInstance() {
         if (instance == null) {
             instance = new DefibrillatorRepository();
         }
         return instance;
+    }
+
+    public static synchronized DefibrillatorRepository getInstance(WarsawOpenDataApi api, AedDao aedDao) {
+        instance = new DefibrillatorRepository(api, aedDao);
+        return instance;
+    }
+
+    private AedDao getDao() {
+        if (aedDao != null) {
+            return aedDao;
+        }
+        if (database != null) {
+            return database.aedDao();
+        }
+        return null;
     }
 
     private Handler getMainHandler() {
@@ -97,17 +136,19 @@ public class DefibrillatorRepository {
     }
 
     public void init(Context context) {
-        if (context != null && database == null) {
+        if (context != null && getDao() == null) {
             database = AppDatabase.getInstance(context.getApplicationContext());
+            aedDao = database.aedDao();
             loadInitialDataFromRoom();
         }
     }
 
     private void loadInitialDataFromRoom() {
-        if (database != null && (cachedDefibrillators == null || cachedDefibrillators.isEmpty())) {
+        AedDao dao = getDao();
+        if (dao != null && (cachedDefibrillators == null || cachedDefibrillators.isEmpty())) {
             databaseExecutor.execute(() -> {
                 try {
-                    List<AedEntity> offlineEntities = database.aedDao().getAllAedsSync();
+                    List<AedEntity> offlineEntities = dao.getAllAedsSync();
                     if (offlineEntities != null && !offlineEntities.isEmpty()) {
                         List<Defibrillator> offlineList = new ArrayList<>();
                         for (AedEntity entity : offlineEntities) {
@@ -176,9 +217,9 @@ public class DefibrillatorRepository {
         notifyCallbacks(Resource.loading(cachedDefibrillators));
 
         Log.d(TAG, "Fetching AED data from Warsaw server via Retrofit...");
-        WarsawOpenDataApi api = RetrofitClient.getApiService();
+        WarsawOpenDataApi currentApi = api != null ? api : RetrofitClient.getApiService();
 
-        Call<List<Defibrillator>> call = api.getDefibrillators(token);
+        Call<List<Defibrillator>> call = currentApi.getDefibrillators(token);
 
         call.enqueue(new Callback<List<Defibrillator>>() {
             @Override
@@ -244,9 +285,10 @@ public class DefibrillatorRepository {
     private void saveNetworkDataToRoomAndCache(List<Defibrillator> networkList) {
         Runnable processTask = () -> {
             Set<String> favoriteIds = new HashSet<>();
-            if (database != null) {
+            AedDao dao = getDao();
+            if (dao != null) {
                 try {
-                    List<String> favList = database.aedDao().getFavoriteIdsSync();
+                    List<String> favList = dao.getFavoriteIdsSync();
                     if (favList != null) {
                         favoriteIds.addAll(favList);
                     }
@@ -269,9 +311,9 @@ public class DefibrillatorRepository {
                 }
             }
 
-            if (database != null && !entitiesToSave.isEmpty()) {
+            if (dao != null && !entitiesToSave.isEmpty()) {
                 try {
-                    database.aedDao().insertAll(entitiesToSave);
+                    dao.insertAll(entitiesToSave);
                 } catch (Exception e) {
                     Log.e(TAG, "Error saving network data to Room database: " + e.getMessage());
                 }
@@ -283,7 +325,7 @@ public class DefibrillatorRepository {
             notifyCallbacks(Resource.success(cachedDefibrillators, msg));
         };
 
-        if (database != null) {
+        if (getDao() != null) {
             databaseExecutor.execute(processTask);
         } else {
             processTask.run();
@@ -292,12 +334,13 @@ public class DefibrillatorRepository {
 
     private void handleFetchError(String errorMessage, Resource.ErrorType errorType, @Nullable Throwable cause) {
         Log.e(TAG, "Data fetching error: " + errorMessage + " (Type: " + errorType + ")");
+        AedDao dao = getDao();
 
-        if (database != null) {
+        if (dao != null) {
             databaseExecutor.execute(() -> {
                 List<AedEntity> offlineEntities = null;
                 try {
-                    offlineEntities = database.aedDao().getAllAedsSync();
+                    offlineEntities = dao.getAllAedsSync();
                 } catch (Exception e) {
                     Log.e(TAG, "Error fetching offline data from Room: " + e.getMessage());
                 }
@@ -364,10 +407,11 @@ public class DefibrillatorRepository {
             }
 
             final String finalId = id;
+            AedDao dao = getDao();
             Runnable saveTask = () -> {
-                if (database != null) {
+                if (dao != null) {
                     try {
-                        database.aedDao().updateFavoriteStatus(finalId, isFavorite);
+                        dao.updateFavoriteStatus(finalId, isFavorite);
                     } catch (Exception e) {
                         Log.e(TAG, "Error updating favorite status in Room: " + e.getMessage());
                     }
@@ -377,7 +421,7 @@ public class DefibrillatorRepository {
                 }
             };
 
-            if (database != null) {
+            if (dao != null) {
                 databaseExecutor.execute(saveTask);
             } else {
                 saveTask.run();
@@ -455,15 +499,16 @@ public class DefibrillatorRepository {
         def2.setProperties(prop2);
         mockList.add(def2);
 
+        AedDao dao = getDao();
         Runnable saveAndNotify = () -> {
-            if (database != null) {
+            if (dao != null) {
                 List<AedEntity> entities = new ArrayList<>();
                 for (Defibrillator def : mockList) {
                     AedEntity entity = AedEntity.fromDefibrillator(def);
                     if (entity != null) entities.add(entity);
                 }
                 try {
-                    database.aedDao().insertAll(entities);
+                    dao.insertAll(entities);
                 } catch (Exception e) {
                     Log.e(TAG, "Error saving mock data to Room: " + e.getMessage());
                 }
@@ -473,7 +518,7 @@ public class DefibrillatorRepository {
             }
         };
 
-        if (database != null) {
+        if (dao != null) {
             databaseExecutor.execute(saveAndNotify);
         } else {
             saveAndNotify.run();

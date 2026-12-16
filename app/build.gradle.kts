@@ -3,6 +3,7 @@ import java.util.Properties
 // Wtyczka aplikacji Android (com.android.application)
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.hilt.android)
 }
 
 // Wczytanie pliku local.properties
@@ -131,4 +132,8 @@ dependencies {
 
     // WorkManager – okresowa synchronizacja danych AED w tle
     implementation(libs.work.runtime)
+
+    // Hilt Dependency Injection
+    implementation(libs.hilt.android)
+    annotationProcessor(libs.hilt.compiler)
 }

@@ -14,12 +14,21 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.example.defibrillatorlocator.R;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
+import com.example.defibrillatorlocator.data.repository.DefibrillatorRepository;
 import com.example.defibrillatorlocator.navigation.DetailsNavArgs;
 
+import javax.inject.Inject;
+
+import dagger.hilt.android.AndroidEntryPoint;
+
 /**
- * Fragment presenting detailed information about a selected AED device using SafeArgs.
+ * Fragment presenting detailed information about a selected AED device using SafeArgs and Hilt injection.
  */
+@AndroidEntryPoint
 public class DefibrillatorDetailsFragment extends Fragment {
+
+    @Inject
+    DefibrillatorRepository repository;
 
     @Nullable
     @Override
@@ -54,14 +63,14 @@ public class DefibrillatorDetailsFragment extends Fragment {
             if (btnToggleFavorite != null) {
                 btnToggleFavorite.setOnClickListener(v -> {
                     boolean newFavState = !def.isFavorite();
-                    com.example.defibrillatorlocator.data.repository.DefibrillatorRepository.getInstance()
-                            .setFavoriteStatus(def, newFavState, () -> {
-                                if (getContext() != null) {
-                                    String msg = newFavState ? "Dodano lokalizację AED do ulubionych ⭐" : "Usunięto z ulubionych";
-                                    com.example.defibrillatorlocator.util.CustomToast.show(getContext(), msg);
-                                }
-                                updateFavoriteButtonState(btnToggleFavorite, newFavState);
-                            });
+                    DefibrillatorRepository repo = repository != null ? repository : DefibrillatorRepository.getInstance();
+                    repo.setFavoriteStatus(def, newFavState, () -> {
+                        if (getContext() != null) {
+                            String msg = newFavState ? "Dodano lokalizację AED do ulubionych ⭐" : "Usunięto z ulubionych";
+                            com.example.defibrillatorlocator.util.CustomToast.show(getContext(), msg);
+                        }
+                        updateFavoriteButtonState(btnToggleFavorite, newFavState);
+                    });
                 });
             }
         }

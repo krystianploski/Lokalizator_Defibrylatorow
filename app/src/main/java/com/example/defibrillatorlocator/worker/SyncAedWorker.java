@@ -15,6 +15,7 @@ import androidx.work.WorkerParameters;
 import com.example.defibrillatorlocator.BuildConfig;
 import com.example.defibrillatorlocator.data.api.RetrofitClient;
 import com.example.defibrillatorlocator.data.api.WarsawOpenDataApi;
+import com.example.defibrillatorlocator.data.local.dao.AedDao;
 import com.example.defibrillatorlocator.data.local.database.AppDatabase;
 import com.example.defibrillatorlocator.data.local.entity.AedEntity;
 import com.example.defibrillatorlocator.data.model.Defibrillator;
@@ -25,17 +26,29 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
+import dagger.hilt.EntryPoint;
+import dagger.hilt.InstallIn;
+import dagger.hilt.android.EntryPointAccessors;
+import dagger.hilt.components.SingletonComponent;
 import retrofit2.Call;
 import retrofit2.Response;
 
 /**
  * Periodic WorkManager worker responsible for syncing AED defibrillator locations
  * from Warsaw Open Data API every 24 hours in the background and updating local Room database.
+ * Uses Hilt {@link EntryPoint} for clean dependency resolution.
  */
 public class SyncAedWorker extends Worker {
 
     public static final String SYNC_WORK_NAME = "SyncAedWorkerPeriodic";
     private static final String TAG = "SyncAedWorker";
+
+    @EntryPoint
+    @InstallIn(SingletonComponent.class)
+    public interface SyncAedWorkerEntryPoint {
+        WarsawOpenDataApi getWarsawOpenDataApi();
+        AedDao getAedDao();
+    }
 
     public SyncAedWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -44,20 +57,28 @@ public class SyncAedWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
-        Log.d(TAG, "Starting periodic AED background data sync...");
+        Log.d(TAG, "Starting periodic AED background data sync via Hilt EntryPoint...");
+
+        SyncAedWorkerEntryPoint entryPoint = null;
+        try {
+            entryPoint = EntryPointAccessors.fromApplication(getApplicationContext(), SyncAedWorkerEntryPoint.class);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not resolve Hilt EntryPoint in worker context, using fallback.");
+        }
+
+        WarsawOpenDataApi api = (entryPoint != null) ? entryPoint.getWarsawOpenDataApi() : RetrofitClient.getApiService();
+        AedDao dao = (entryPoint != null) ? entryPoint.getAedDao() : AppDatabase.getInstance(getApplicationContext()).aedDao();
 
         try {
-            WarsawOpenDataApi api = RetrofitClient.getApiService();
             Call<List<Defibrillator>> call = api.getDefibrillators(BuildConfig.WARSAW_API_KEY);
             Response<List<Defibrillator>> response = call.execute();
 
             if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                 List<Defibrillator> networkList = response.body();
-                AppDatabase database = AppDatabase.getInstance(getApplicationContext());
 
                 Set<String> favoriteIds = new HashSet<>();
                 try {
-                    List<String> favList = database.aedDao().getFavoriteIdsSync();
+                    List<String> favList = dao.getFavoriteIdsSync();
                     if (favList != null) {
                         favoriteIds.addAll(favList);
                     }
@@ -80,7 +101,7 @@ public class SyncAedWorker extends Worker {
                 }
 
                 if (!entitiesToSave.isEmpty()) {
-                    database.aedDao().insertAll(entitiesToSave);
+                    dao.insertAll(entitiesToSave);
                     Log.d(TAG, "Background sync successful. Updated Room database with " + entitiesToSave.size() + " AED locations.");
                 }
 

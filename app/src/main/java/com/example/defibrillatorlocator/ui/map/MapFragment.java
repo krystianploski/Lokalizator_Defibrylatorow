@@ -42,9 +42,12 @@ import com.google.android.gms.maps.model.MarkerOptions;
 
 import java.util.List;
 
+import dagger.hilt.android.AndroidEntryPoint;
+
 /**
- * Fragment presenting main AED interactive map using MVVM architecture and SafeArgs navigation.
+ * Fragment presenting main AED interactive map using MVVM architecture and SafeArgs navigation with Hilt injection.
  */
+@AndroidEntryPoint
 public class MapFragment extends Fragment implements OnMapReadyCallback {
 
     private static final String TAG = "MapFragment";

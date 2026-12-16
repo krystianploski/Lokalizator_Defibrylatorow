@@ -42,12 +42,20 @@ import com.google.android.gms.maps.model.MarkerOptions;
 
 import java.util.List;
 
+import javax.inject.Inject;
+
+import dagger.hilt.android.AndroidEntryPoint;
+
 /**
- * Fragment allowing district selection with live interactive map preview.
+ * Fragment allowing district selection with live interactive map preview with Hilt injection.
  */
+@AndroidEntryPoint
 public class DistrictSelectionFragment extends Fragment implements OnMapReadyCallback {
 
     private static final String TAG = "DistrictSelectionFrag";
+
+    @Inject
+    DefibrillatorRepository repository;
 
     private GoogleMap previewMap;
     private Spinner districtSpinner;
@@ -194,7 +202,7 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
     }
 
     private void loadDefibrillatorDataForPreview() {
-        DefibrillatorRepository repo = DefibrillatorRepository.getInstance();
+        DefibrillatorRepository repo = repository != null ? repository : DefibrillatorRepository.getInstance();
         if (repo.hasCachedData()) {
             cachedDefibrillators = repo.getCachedDefibrillators();
             updatePreviewMapForDistrict(currentSelectedDistrict);

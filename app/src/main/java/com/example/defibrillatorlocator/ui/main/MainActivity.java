@@ -6,9 +6,12 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.defibrillatorlocator.R;
 
+import dagger.hilt.android.AndroidEntryPoint;
+
 /**
- * Single host Activity for the application managing Navigation Component graph.
+ * Single host Activity for the application managing Navigation Component graph with Hilt DI entry point.
  */
+@AndroidEntryPoint
 public class MainActivity extends AppCompatActivity {
 
     @Override

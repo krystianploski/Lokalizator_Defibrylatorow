@@ -16,11 +16,16 @@ import com.example.defibrillatorlocator.util.Event;
 
 import java.util.List;
 
+import javax.inject.Inject;
+
+import dagger.hilt.android.lifecycle.HiltViewModel;
+
 /**
  * ViewModel for main map UI implementing MVVM architecture pattern.
  * Manages UI state via {@link Resource}, data loading, single-shot Toast events,
- * and automatic retry countdowns.
+ * and automatic retry countdowns with Hilt dependency injection.
  */
+@HiltViewModel
 public class MainViewModel extends ViewModel {
 
     private static final String TAG = "MainViewModel";
@@ -42,9 +47,10 @@ public class MainViewModel extends ViewModel {
     private static final String API_TOKEN = BuildConfig.WARSAW_API_KEY;
 
     public MainViewModel() {
-        this.repository = DefibrillatorRepository.getInstance();
+        this(DefibrillatorRepository.getInstance());
     }
 
+    @Inject
     public MainViewModel(DefibrillatorRepository repository) {
         this.repository = repository != null ? repository : DefibrillatorRepository.getInstance();
     }

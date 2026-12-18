@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -11,26 +12,110 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <LinearLayout
-        android:layout_width="wrap_content"
+    <!-- TOP NAVIGATION FILTER BAR -->
+    <HorizontalScrollView
+        android:id="@+id/filterScrollView"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="16dp"
-        android:orientation="horizontal"
-        android:elevation="6dp">
+        android:layout_gravity="top"
+        android:clipToPadding="false"
+        android:elevation="6dp"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="6dp"
+        android:scrollbars="none">
 
-        <Button
-            android:id="@+id/btnFilterFavorites"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupMapFilters"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:backgroundTint="@color/aed_green"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="@string/filter_all"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            app:singleLine="true">
 
-    </LinearLayout>
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAvailableNow"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:elevation="4dp"
+                android:text="@string/filter_available_now"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                app:chipBackgroundColor="@color/card_bg"
+                app:chipCornerRadius="16dp"
+                app:chipStrokeColor="@color/aed_green"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterFavorites"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:elevation="4dp"
+                android:text="@string/filter_favorites"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                app:chipBackgroundColor="@color/card_bg"
+                app:chipCornerRadius="16dp"
+                app:chipStrokeColor="@color/aed_green"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilter24h"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:elevation="4dp"
+                android:text="@string/filter_24h"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                app:chipBackgroundColor="@color/card_bg"
+                app:chipCornerRadius="16dp"
+                app:chipStrokeColor="@color/aed_green"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterOutside"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:elevation="4dp"
+                android:text="@string/filter_outside"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                app:chipBackgroundColor="@color/card_bg"
+                app:chipCornerRadius="16dp"
+                app:chipStrokeColor="@color/aed_green"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterInside"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:elevation="4dp"
+                android:text="@string/filter_inside"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                app:chipBackgroundColor="@color/card_bg"
+                app:chipCornerRadius="16dp"
+                app:chipStrokeColor="@color/aed_green"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterPublic"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:elevation="4dp"
+                android:text="@string/filter_public"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                app:chipBackgroundColor="@color/card_bg"
+                app:chipCornerRadius="16dp"
+                app:chipStrokeColor="@color/aed_green"
+                app:chipStrokeWidth="1dp" />
+
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
 
 </FrameLayout>

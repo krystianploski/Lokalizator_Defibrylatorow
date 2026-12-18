@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Lokalizator_defibrylatorow"
+rootProject.name = "defibrillatorlocator"
 include(":app")
  

@@ -5,6 +5,9 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -40,7 +43,9 @@ import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MapStyleOptions;
 import com.google.android.gms.maps.model.MarkerOptions;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.inject.Inject;
 
@@ -62,7 +67,7 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
     private Button btnStartMap;
     private ScrollView scrollViewDistrict;
     private View mapTouchOverlay;
-    private BitmapDescriptor customMarkerIcon;
+    private final Map<String, BitmapDescriptor> markerIconCache = new HashMap<>();
     private List<Defibrillator> cachedDefibrillators;
     private String currentSelectedDistrict;
 
@@ -224,6 +229,14 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
         }
     }
 
+    private boolean is24hAvailable(Defibrillator def) {
+        if (def == null || def.getProperties() == null) return false;
+        String avail = def.getProperties().getDeviceAvailability();
+        if (avail == null) return false;
+        String lower = avail.toLowerCase();
+        return lower.contains("całodob") || lower.contains("24");
+    }
+
     private void updatePreviewMapForDistrict(String district) {
         if (previewMap == null) return;
 
@@ -253,6 +266,8 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
                     LatLng position = new LatLng(lat, lon);
 
                     String title = "AED";
+                    boolean is24h = is24hAvailable(def);
+
                     if (def.getProperties() != null) {
                         if (def.getProperties().getLocationObjectName() != null &&
                                 !def.getProperties().getLocationObjectName().trim().isEmpty()) {
@@ -267,7 +282,7 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
                         title = "⭐ " + title;
                     }
 
-                    BitmapDescriptor icon = getCustomMarkerIcon(def.isFavorite());
+                    BitmapDescriptor icon = getCustomMarkerIcon(def.isFavorite(), is24h);
 
                     MarkerOptions options = new MarkerOptions()
                             .position(position)
@@ -283,61 +298,93 @@ public class DistrictSelectionFragment extends Fragment implements OnMapReadyCal
         }
     }
 
-    private BitmapDescriptor favoriteMarkerIcon;
-
-    private BitmapDescriptor getCustomMarkerIcon(boolean isFavorite) {
-        if (isFavorite) {
-            if (favoriteMarkerIcon == null && getContext() != null) {
-                favoriteMarkerIcon = createMarkerBitmap(true);
+    private BitmapDescriptor getCustomMarkerIcon(boolean isFavorite, boolean is24h) {
+        String cacheKey = (isFavorite ? "fav_" : "norm_") + (is24h ? "24h" : "lim");
+        if (!markerIconCache.containsKey(cacheKey) && getContext() != null) {
+            BitmapDescriptor descriptor = createMarkerBitmap(isFavorite, is24h, 36);
+            if (descriptor != null) {
+                markerIconCache.put(cacheKey, descriptor);
             }
-            return favoriteMarkerIcon;
-        } else {
-            if (customMarkerIcon == null && getContext() != null) {
-                customMarkerIcon = createMarkerBitmap(false);
-            }
-            return customMarkerIcon;
         }
+        return markerIconCache.get(cacheKey);
     }
 
-    private BitmapDescriptor createMarkerBitmap(boolean isFavorite) {
+    private BitmapDescriptor createMarkerBitmap(boolean isFavorite, boolean is24h, int sizeDp) {
         try {
             Bitmap rawBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.aed_on_map_icon);
             if (rawBitmap != null) {
-                int sizePx = (int) (36 * getResources().getDisplayMetrics().density);
-                Bitmap scaledBitmap = Bitmap.createScaledBitmap(rawBitmap, sizePx, sizePx, true);
+                float density = getResources().getDisplayMetrics().density;
+                int sizePx = (int) (sizeDp * density);
+                int paddingPx = (int) (3 * density);
+                int totalWidth = sizePx + paddingPx * 2;
+                int totalHeight = sizePx + paddingPx * 2;
 
-                if (!isFavorite) {
-                    return BitmapDescriptorFactory.fromBitmap(scaledBitmap);
+                Bitmap resultBitmap = Bitmap.createBitmap(totalWidth, totalHeight, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(resultBitmap);
+
+                float centerX = totalWidth / 2f;
+                float centerY = totalHeight / 2f;
+
+                Paint bgCirclePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                bgCirclePaint.setColor(Color.WHITE);
+                canvas.drawCircle(centerX, centerY, (sizePx / 2f) + paddingPx, bgCirclePaint);
+
+                Paint bgBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                bgBorderPaint.setStyle(Paint.Style.STROKE);
+                bgBorderPaint.setColor(is24h ? Color.parseColor("#0DA858") : Color.parseColor("#FF9800"));
+                bgBorderPaint.setStrokeWidth(2.5f * density);
+                canvas.drawCircle(centerX, centerY, (sizePx / 2f) + paddingPx - (1.2f * density), bgBorderPaint);
+
+                Bitmap scaledBitmap = Bitmap.createScaledBitmap(rawBitmap, sizePx, sizePx, true);
+                canvas.drawBitmap(scaledBitmap, paddingPx, paddingPx, null);
+
+                if (isFavorite) {
+                    float starRadius = 7f * density;
+                    float starCenterX = totalWidth - starRadius;
+                    float starCenterY = starRadius;
+
+                    Paint starBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    starBgPaint.setColor(Color.parseColor("#FFD700"));
+                    canvas.drawCircle(starCenterX, starCenterY, starRadius, starBgPaint);
+
+                    Paint starBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    starBorderPaint.setStyle(Paint.Style.STROKE);
+                    starBorderPaint.setColor(Color.WHITE);
+                    starBorderPaint.setStrokeWidth(1.5f * density);
+                    canvas.drawCircle(starCenterX, starCenterY, starRadius, starBorderPaint);
+
+                    Paint starTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    starTextPaint.setColor(Color.BLACK);
+                    starTextPaint.setTextSize(starRadius * 1.3f);
+                    starTextPaint.setTextAlign(Paint.Align.CENTER);
+                    canvas.drawText("★", starCenterX, starCenterY + (starRadius * 0.4f), starTextPaint);
                 }
 
-                Bitmap resultBitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
-                android.graphics.Canvas canvas = new android.graphics.Canvas(resultBitmap);
-                canvas.drawBitmap(scaledBitmap, 0, 0, null);
+                float badgeRadius = 6.5f * density;
+                float badgeCenterX = badgeRadius;
+                float badgeCenterY = totalHeight - badgeRadius;
 
-                int badgeRadius = (int) (8 * getResources().getDisplayMetrics().density);
-                int badgeCenterX = sizePx - badgeRadius;
+                Paint availBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                availBgPaint.setColor(is24h ? Color.parseColor("#2E7D32") : Color.parseColor("#E65100"));
+                canvas.drawCircle(badgeCenterX, badgeCenterY, badgeRadius, availBgPaint);
 
-                android.graphics.Paint circlePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-                circlePaint.setColor(android.graphics.Color.parseColor("#FFD700"));
-                canvas.drawCircle(badgeCenterX, badgeRadius, badgeRadius, circlePaint);
+                Paint availBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                availBorderPaint.setStyle(Paint.Style.STROKE);
+                availBorderPaint.setColor(Color.WHITE);
+                availBorderPaint.setStrokeWidth(1.5f * density);
+                canvas.drawCircle(badgeCenterX, badgeCenterY, badgeRadius, availBorderPaint);
 
-                android.graphics.Paint borderPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-                borderPaint.setStyle(android.graphics.Paint.Style.STROKE);
-                borderPaint.setColor(android.graphics.Color.WHITE);
-                borderPaint.setStrokeWidth(2f);
-                canvas.drawCircle(badgeCenterX, badgeRadius, badgeRadius, borderPaint);
-
-                android.graphics.Paint starPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-                starPaint.setColor(android.graphics.Color.BLACK);
-                starPaint.setTextSize(badgeRadius * 1.3f);
-                starPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
-                canvas.drawText("★", badgeCenterX, badgeRadius + (badgeRadius * 0.4f), starPaint);
+                Paint availTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                availTextPaint.setColor(Color.WHITE);
+                availTextPaint.setTextSize(badgeRadius * 1.1f);
+                availTextPaint.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText(is24h ? "24h" : "⏰", badgeCenterX, badgeCenterY + (badgeRadius * 0.35f), availTextPaint);
 
                 return BitmapDescriptorFactory.fromBitmap(resultBitmap);
             }
         } catch (Exception e) {
-            Log.e(TAG, "Error loading marker icon: " + e.getMessage());
+            Log.e(TAG, "Error generating preview marker icon: " + e.getMessage());
         }
-        return BitmapDescriptorFactory.defaultMarker(isFavorite ? BitmapDescriptorFactory.HUE_YELLOW : BitmapDescriptorFactory.HUE_RED);
+        return BitmapDescriptorFactory.defaultMarker(isFavorite ? BitmapDescriptorFactory.HUE_YELLOW : (is24h ? BitmapDescriptorFactory.HUE_GREEN : BitmapDescriptorFactory.HUE_RED));
     }
 }

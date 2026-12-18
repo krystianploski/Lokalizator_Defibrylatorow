@@ -13,6 +13,8 @@
         <action
             android:id="@+id/action_splashFragment_to_districtSelectionFragment"
             app:destination="@id/districtSelectionFragment"
+            app:enterAnim="@android:anim/fade_in"
+            app:exitAnim="@android:anim/fade_out"
             app:popUpTo="@id/splashFragment"
             app:popUpToInclusive="true" />
     </fragment>
@@ -24,7 +26,11 @@
         tools:layout="@layout/fragment_district_selection">
         <action
             android:id="@+id/action_districtSelectionFragment_to_mapFragment"
-            app:destination="@id/mapFragment" />
+            app:destination="@id/mapFragment"
+            app:enterAnim="@android:anim/fade_in"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/fade_out" />
     </fragment>
 
     <fragment
@@ -54,7 +60,11 @@
             android:defaultValue="11.0" />
         <action
             android:id="@+id/action_mapFragment_to_defibrillatorDetailsFragment"
-            app:destination="@id/defibrillatorDetailsFragment" />
+            app:destination="@id/defibrillatorDetailsFragment"
+            app:enterAnim="@android:anim/fade_in"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/fade_out" />
     </fragment>
 
     <fragment

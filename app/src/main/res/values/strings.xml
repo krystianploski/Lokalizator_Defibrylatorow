@@ -2,11 +2,16 @@
     <string name="app_name">Lokalizator defibrylatorów AED</string>
     <string name="nazwa_obiektu">Nazwa Obiektu</string>
     <string name="id_urzadzenia_000">ID urzadzenia: 000</string>
+    <string name="id_urzadzenia_format">ID urządzenia: %1$s</string>
+    <string name="section_location_address">📍 LOKALIZACJA I ADRES</string>
+    <string name="section_availability">⏰ DOSTĘPNOŚĆ I GODZINY</string>
+    <string name="section_device_info">ℹ️ INFORMACJE O URZĄDZENIU</string>
     <string name="adres">Adres</string>
     <string name="ul_przykladowa_12">ul. Przykładowa 12</string>
     <string name="_00_000_warszawa">00-000 Warszawa</string>
     <string name="dostepnoscOgolna">Dostępność ogólna</string>
-    <string name="dostepny_calodobowo">Dostępny całodobowo</string>
+    <string name="dostepny_calodobowo">Dostępny całodobowo (24/7)</string>
+    <string name="dostepnosc_ograniczona">Dostępność ograniczona</string>
     <string name="szczegoowe_godziny_dostepu">Szczegółowe godziny dostępu</string>
     <string name="poniedzialek_piatek_8_00_16_00">Poniedziałek - Piątek: 8:00 - 16:00</string>
     <string name="miejsce_przechowywania">Miejsce przechowywania</string>
@@ -29,6 +34,13 @@
     <string name="remove_from_favorites">⭐ Usuń z ulubionych</string>
     <string name="filter_all">Wszystkie AED</string>
     <string name="filter_favorites">⭐ Tylko ulubione</string>
+
+    <!-- Map Navigation Bar Filter Chips -->
+    <string name="filter_available_now">⚡ Dostępne teraz</string>
+    <string name="filter_24h">🕒 Całodobowe 24/7</string>
+    <string name="filter_outside">🌳 Na zewnątrz</string>
+    <string name="filter_inside">🏢 Wewnątrz</string>
+    <string name="filter_public">🔓 Publiczne</string>
 
     <string-array name="warsaw_districts">
         <item>Wybierz dzielnicę...</item>

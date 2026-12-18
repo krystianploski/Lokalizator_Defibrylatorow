@@ -13,6 +13,7 @@ import com.example.defibrillatorlocator.data.model.Defibrillator;
 import com.example.defibrillatorlocator.data.repository.DefibrillatorRepository;
 import com.example.defibrillatorlocator.data.util.Resource;
 import com.example.defibrillatorlocator.util.Event;
+import com.google.android.gms.maps.model.CameraPosition;
 
 import java.util.List;
 
@@ -39,6 +40,8 @@ public class MainViewModel extends ViewModel {
     private final MutableLiveData<Event<String>> toastEventLiveData = new MutableLiveData<>();
     private final MutableLiveData<Integer> retryCountdownLiveData = new MutableLiveData<>(0);
     private final MutableLiveData<Boolean> isFavoritesFilterActiveLiveData = new MutableLiveData<>(false);
+
+    private CameraPosition lastCameraPosition = null;
 
     private Handler retryTickerHandler;
     private Runnable countdownRunnable;
@@ -73,6 +76,14 @@ public class MainViewModel extends ViewModel {
         } catch (Exception e) {
             liveData.postValue(value);
         }
+    }
+
+    public CameraPosition getLastCameraPosition() {
+        return lastCameraPosition;
+    }
+
+    public void setLastCameraPosition(CameraPosition cameraPosition) {
+        this.lastCameraPosition = cameraPosition;
     }
 
     public LiveData<Resource<List<Defibrillator>>> getDefibrillatorsResourceLiveData() {

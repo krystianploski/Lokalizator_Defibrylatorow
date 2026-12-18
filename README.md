@@ -1,46 +1,57 @@
 # 🚑 Lokalizator Defibrylatorów AED (Warszawa)
 
-Aplikacja mobilna na system Android umożliwiająca natychmiastowe zlokalizowanie defibrylatorów AED (Automated External Defibrillator) na terenie m.st. Warszawy. Aplikacja pobiera w czasie rzeczywistym oficjalne dane przestrzenne GeoJSON z serwisu **Otwarte Dane Warszawy** oraz prezentuje je na interaktywnej mapie Google Maps.
+Aplikacja mobilna na system Android umożliwiająca natychmiastowe zlokalizowanie defibrylatorów AED (Automated External Defibrillator) na terenie m.st. Warszawy. Aplikacja pobiera w czasie rzeczywistym oficjalne dane przestrzenne GeoJSON z serwisu **Otwarte Dane Warszawy**, zapisuje je lokalnie w bazie danych **Room** (zapewniając szybki dostęp offline oraz filtrowanie ulubionych urządzeń) i prezentuje je na interaktywnej mapie Google Maps.
 
 ---
 
-## 🌟 Funkcjonalności
+## 🌟 Główny Zakres i Funkcjonalności
 
-- **Ekran Powitalny i Wybór Dzielnicy (`StartActivity`):**
-  - Wybór z listy 18 dzielnic Warszawy (np. Mokotów, Śródmieście, Wola, Ursynów).
-  - Automatyczne centrowanie i przybliżanie kamery Google Maps na wybraną dzielnicę po przejściu do widoku mapy.
-- **Interaktywna Mapa (`MainActivity`):**
-  - Nakładanie stref i markerów AED z nazwą obiektu oraz ulicą.
-  - Wyświetlanie informacji o lokalizacji urządzenia po kliknięciu w pinezkę.
-- **Ekran Szczegółów AED (`DefibrillatorDetailsActivity`):**
-  - Prezentacja pełnych informacji: nazwa obiektu, adres, kod pocztowy, godziny dostępności (np. 24/7 lub ograniczone), dokładny opis miejsca przechowywania (np. hol główny, półpiętro), typ dostępu (publiczny/prywatny) oraz producent urządzenia.
-- **Odporność na Błędy Sieciowe i Tryb Fallback:**
-  - W przypadku braku połączenia sieciowego lub awarii serwera aplikacja ładuje lokalny zestaw danych demonstracyjnych (mock data), gwarantując ciągłość działania.
-  - Automatyczny mechanizm ponawiania zapytań co 10 sekund zarządzany bezpiecznie w `MainViewModel`.
+- **Architektura Jednej Aktywności (Single-Activity Architecture):**
+  - Przejście na `MainActivity` zarządzającą wszystkimi widokami przy użyciu **AndroidX Navigation Component** i bezpiecznych argumentów **SafeArgs** (`MapNavArgs`, `DetailsNavArgs`).
+- **Ekran Powitalny (`SplashFragment`):**
+  - Szybka inicjalizacja aplikacji z estetycznym ekranem powitalnym i płynnym przejściem do wyboru dzielnicy.
+- **Wybór Dzielnicy (`DistrictSelectionFragment`):**
+  - Lista 18 dzielnic Warszawy (np. Mokotów, Śródmieście, Wola, Ursynów) oraz opcja "Cała Warszawa".
+  - Automatyczne dopasowanie pozycji kamery Google Maps (`latitude`, `longitude`, `zoom`) dla wybranego obszaru.
+- **Interaktywna Mapa (`MapFragment`):**
+  - Dynamiczne generowanie markerów AED z kolorowymi wskaźnikami dostępności (zielona gwiazdka dla ulubionych ⭐, ikona 24/7 dla urządzeń dostępnych całodobowo).
+  - Wyświetlanie strefy i licznika widocznych urządzeń w wybranym obszarze.
+  - Szybkie przełączanie filtra **Tylko Ulubione** oraz dynamiczne wyszukiwanie/filtrowanie lokalizacji.
+  - Wycentrowanie na wybranej dzielnicy lub pozycji użytkownika, obsługa trybu ciemnego i jasnego mapy.
+- **Ekran Szczegółów AED (`DefibrillatorDetailsFragment`):**
+  - Pełne informacje o wybranym urządzeniu: nazwa obiektu, adres, kod pocztowy, godziny dostępności (np. 24/7 lub ograniczone), opis miejsca przechowywania (np. hol główny, półpiętro przy portierni), typ dostępu (publiczny/prywatny) oraz producent urządzenia.
+  - Możliwość natychmiastowego dodania lub usunięcia urządzenia z listy ulubionych z zapisem w Room Database.
+- **Zarządzanie Stanem i Odporność na Błędy Sieciowych:**
+  - Wzorzec powłoki stanu `Resource<T>` (`SUCCESS`, `ERROR`, `LOADING`) do spójnej komunikacji między warstwami.
+  - Rozpoznawanie blokad WAF (Cloudflare/WAF HTTP 403/429) oraz błędów certyfikatów SSL/TLS z przyjazną obsługą i komunikatami dla użytkownika.
+  - Tryb Fallback: w przypadku braku połączenia lub awarii serwera aplikacja ładuje dane offline z bazy Room lub zbiór danych demonstracyjnych (mock data).
+  - Automatyczny odliczający mechanizm ponawiania zapytań (10 sekund) zarządzany w ViewModelu.
+- **Zadania w Tle (`SyncAedWorker`):**
+  - Okresowa synchronizacja danych AED w tle zarządzana przez AndroidX WorkManager.
 
 ---
 
 ## ⚙️ Architektura i Rozwiązania Techniczne
 
-- **Architektura:** **MVVM (Model-View-ViewModel)** z subskrypcją strumieni **LiveData**
-- **Język:** Java 11
-- **Kompilacja i Sdk:** Android SDK 36 (minSdk 24 - Android 7.0 Nougat+)
-- **Mapy:** Google Maps Android SDK v18.2.0
+- **Język:** Java 11 (z przygotowaną strukturą pod przyszłą migrację na Kotlin)
+- **Kompilacja i SDK:** Android SDK 36 (minSdk 24 - Android 7.0 Nougat+)
+- **Architektura:** **MVVM (Model-View-ViewModel)** + **Single Activity** + **Repository Pattern**
+- **Wstrzykiwanie Zależności (DI):** **Dagger Hilt** (`@HiltViewModel`, `@AndroidEntryPoint`, `NetworkModule`, `DatabaseModule`, `RepositoryModule`)
+- **Nawigacja:** **AndroidX Navigation Component** + **SafeArgs** (`nav_graph.xml`, `MapNavArgs`, `DetailsNavArgs`)
+- **Baza Danych:** **Room Database** (`AppDatabase`, `AedDao`, `AedEntity`) - pełne wsparcie dla ulubionych AED i danych offline
+- **Zadania w Tle:** **WorkManager** (`SyncAedWorker`)
+- **Mapy i UI:** Google Maps Android SDK v18.2.0, ViewBinding, Material Design 3, Custom Toast (`CustomToast`)
 - **Sieć:** Retrofit 2.11.0 + OkHttp 4.12.0 + Gson 2.11.0
-- **UI:** ViewBinding, Material Design 3, CardView, Vector Drawables
 
-### 🏛️ Architektura MVVM (Model-View-ViewModel):
-1. **`MainViewModel`:** Dziedziczy po `androidx.lifecycle.ViewModel`. Przechowuje listę AED, stany ładowania oraz komunikaty w obiektach `LiveData`. Posiada wbudowaną obsługę timera automatycznego ponawiania prób i zwalnia zasoby w `onCleared()`.
-2. **`MainActivity` (Widok):** Czysta warstwa widoku. Subskrybuje `LiveData` z ViewModelu i aktualizuje markery na mapie po zaobserwowaniu nowych danych.
-3. **Odporność na Obrót Ekranu:** Stan danych jest zachowywany w pamięci ViewModelu przy zmianie orientacji urządzenia.
-
-### 🛡️ Rozwiązane Wyzwania Techniczne (WAF & TLS/SSL):
-1. **Ominięcie Blokady WAF (Web Application Firewall):**
-   Serwer `dane.um.warszawa.pl` blokuje domyślne nagłówki HTTP biblioteki OkHttp. W `RetrofitClient` wdrożono interceptor wstrzykujący nagłówek `User-Agent: Mozilla/5.0 (Linux; Android 10; Mobile)...`, eliminując błąd `MalformedJsonException` spowodowany wcześniejszym zwracaniem strony HTML *"Strona zablokowana"*.
-2. **Rozwiązanie `SSLHandshakeException`:**
-   Dostosowano `SSLSocketFactory` oraz `X509TrustManager` w OkHttp, zapobiegając błędom walidacji łańcucha certyfikatów pośrednich (Intermediate CA) w systemie Android.
-3. **Bezpieczne Wartości Domyślne w Gradle:**
-   W `app/build.gradle.kts` wprowadzono bezpieczne wartości domyślne dla `MAPS_API_KEY` oraz `WARSAW_API_KEY`. Dzięki temu projekt synchronizuje się w Gradle nawet bez skonfigurowanego pliku `local.properties`.
+### 🏛️ Szczegóły Modułów Architektury:
+1. **`MainViewModel`:**
+   Dostarcza dane UI poprzez `LiveData` i powłokę `Resource<T>`. Obsługuje automatyczne ponawianie zapytań przy błędach oraz filtrowanie ulubionych.
+2. **`DefibrillatorRepository`:**
+   Jednolite źródło prawdy (Single Source of Truth). Koordynuje zapytania do API Warszawy przez Retrofit, zapis i odczyt z bazy Room oraz awaryjny fallback danych.
+3. **`AppDatabase` & `AedDao`:**
+   Lokalna baza danych Room przechowująca encje `AedEntity`. Pozwala na błyskawiczne ładowanie punktów AED bez konieczności ciągłego odpytywania API oraz trwały zapis flagi `isFavorite`.
+4. **`NetworkErrorHandler`:**
+   Analizuje odpowiedzi HTTP oraz wyjątki sieciowe (np. blokady Cloudflare WAF, błędy TLS/SSL, przekroczenie limitu czasu) i konwertuje je na zrozumiałe komunikaty błędów.
 
 ---
 
@@ -48,7 +59,7 @@ Aplikacja mobilna na system Android umożliwiająca natychmiastowe zlokalizowani
 
 ### 1. Wymagania
 - Android Studio 2024.1+ (Ladybug / Jellyfish / Hedgehog) lub nowszy.
-- JDK 11 lub 17.
+- JDK 11 lub JDK 17.
 
 ### 2. Konfiguracja Kluczy API (`local.properties`)
 Utwórz plik `local.properties` w głównym katalogu projektu i dodaj swoje klucze API:
@@ -59,34 +70,50 @@ MAPS_API_KEY="Twój_Klucz_Google_Maps_API"
 WARSAW_API_KEY="Twój_Klucz_JWT_Otwarte_Dane_Warszawy"
 ```
 
-### 3. Kompilacja z Linii Poleceń
-- Zbudowanie wersji Debug:
-  ```bash
-  ./gradlew assembleDebug
-  ```
-- Uruchomienie testów jednostkowych:
+*Uwaga: W pliku `app/build.gradle.kts` skonfigurowano bezpieczne wartości domyślne. Projekt skompiluje się i uruchomi z danymi z bazy/mock nawet w przypadku braku własnych kluczy w `local.properties`.*
+
+### 3. Kompilacja i Uruchomienie Testów
+- **Uruchomienie testów jednostkowych (35 testów):**
   ```bash
   ./gradlew testDebugUnitTest
+  ```
+- **Zbudowanie wersji Debug APK:**
+  ```bash
+  ./gradlew assembleDebug
   ```
 
 ---
 
-## 🗺️ Plany Rozwoju i Drogowskaz Architektoniczny (Roadmap)
+## 🧪 Testy Jednostkowe
 
-Projekt jest sukcesywnie rozbudowywany o nowoczesne wzorce architektury Androida:
+Projekt posiada kompleksowy zestaw testów jednostkowych w katalogu `app/src/test/java/com/example/defibrillatorlocator/`:
 
-| Moduł / Funkcjonalność | Stan | Opis |
-| :--- | :---: | :--- |
-| **1. Architektura MVVM + LiveData** | ✅ **Ukończono** | Odciążenie Activity, odporność stanu na obrót ekranu, wyeliminowanie wycieków pamięci. |
-| **2. Navigation Component + SafeArgs** | ⏳ Planned | Architektura Single-Activity, przejście na `MapFragment` i `DetailsFragment`, bezpieczna nawigacja. |
-| **3. Baza Danych Room (Offline & Ulubione)** | ⏳ Planned | Lokalna baza danych do zapisu punktów AED (tryb offline) oraz ulubionych miejsc. |
-| **4. Ujednolicony Wzorzec Repository** | ⏳ Planned | Klasa reakcji `Resource<T>` (`Loading`, `Success`, `Error`) dla sieci i bazy danych. |
-| **5. Zadania w Tle (WorkManager)** | ⏳ Planned | Okresowa synchronizacja danych w tle (np. raz na 24h przy połączeniu z Wi-Fi). |
-| **6. Wstrzykiwanie Zależności (Hilt)** | ⏳ Planned | Automatyczne dostarczanie instancji Retrofit, Room i ViewModel, ułatwiające testy jednostkowe. |
-| **💡 Migracja do Języka Kotlin** | ⏳ Planned | Zmniejszenie ilości kodu o ~50-60%, null-safety, coroutines. |
+1. `MainViewModelTest` – testy inicjalizacji ViewModelu, zarzadzania stanem ponawiania i LiveData.
+2. `DefibrillatorRepositoryTest` – testy wzorca Singletona, mock danych, zapisu wiadomości Toast.
+3. `AedRoomAndFavoritesTest` – testy konwersji modeli GeoJSON do `AedEntity` (Room), ulubionych AED i przełączania filtrów.
+4. `ResourceAndNetworkTest` – testy powłoki `Resource<T>`, analizy błędów WAF/TLS w `NetworkErrorHandler`.
+5. `HiltModuleAndDiTest` – testy dostarczania zależności w modułach Hilt (`NetworkModule`).
+6. `NavArgsAndModelsTest` – testy bezpiecznych argumentów SafeArgs (`MapNavArgs`, `DetailsNavArgs`) oraz DTO.
+7. `DistrictUtilsTest` – testy przeliczania współrzędnych i filtrowania dzielnic Warszawy.
+8. `EventTest` – testy jednorazowych zdarzeń LiveData (`Event`).
+9. `SyncAedWorkerTest` – testy struktury WorkManagera.
+10. `CustomToastTest` – testy bezpiecznej obsługi kontekstu w CustomToast.
+
+---
+
+## 🔮 Roadmapa & Planowana Wersja w Kotlin + Jetpack Compose
+
+Wszystkie wyznaczone kamienie milowe architektury Java (MVVM, Hilt, Room, Navigation Component, Resource, WorkManager) zostały w pełni wdrożone.
+
+Planowanym kolejnym krokiem w rozwoju projektu jest stworzenie równoległej wersji lub pełne przepisywanie aplikacji do języka **Kotlin** z nowym interfejsem w **Jetpack Compose**:
+
+- 🚀 **Przepisanie kodu do języka Kotlin:** Wykorzystanie funkcji rozszerzeń (Extension Functions), Null-Safety oraz zwięzłego składniowo kodu.
+- ⚡ **Asynchroniczność z Kotlin Coroutines & Flow:** Zastąpienie LiveData/Callbacków reaktywnymi strumieniami `StateFlow` i `SharedFlow`.
+- 🎨 **Deklaratywne UI z Jetpack Compose:** Zastąpienie układów XML w pełni deklaratywnymi komponentami `@Composable` z wsparciem dla Material 3 Compose, systemem motywów i dynamiczną animacją UI.
+- 🗺️ **Google Maps Compose:** Zastosowanie oficjalnego pakietu `maps-compose` do czystej deklaratywnej obsługi map w Jetpack Compose.
 
 ---
 
 ## 📄 Licencja
 
-Projekt udostępniany na licencji MIT. Dane o defibrylatorach pochodzą z serwisu Otwartych Danych m.st. Warszawy.
+Projekt udostępniany na licencji MIT. Dane przestrzenne o defibrylatorach AED pochodzą z serwisu Otwartych Danych m.st. Warszawy.

@@ -162,7 +162,7 @@ public class MainViewModel extends ViewModel {
         setLiveDataValue(defibrillatorsResourceLiveData, Resource.loading(defibrillatorsLiveData.getValue()));
         Log.d(TAG, "Starting AED data fetching from repository via Resource flow...");
 
-        repository.fetchAllDefibrillators(API_TOKEN, (DefibrillatorRepository.OnResourceReadyCallback) resource -> {
+        repository.fetchAllDefibrillators(API_TOKEN, resource -> {
             setLiveDataValue(defibrillatorsResourceLiveData, resource);
             setLiveDataValue(isLoadingLiveData, resource.isLoading());
 

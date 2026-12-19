@@ -451,7 +451,7 @@ public class DefibrillatorRepository {
     public void fetchMockData(OnDataReadyCallback callback) {
         List<Defibrillator> mockList = new ArrayList<>();
 
-        // DEVICE 1: MOKOTÓW DISTRICT OFFICE
+        // DEVICE 1: MOKOTOW DISTRICT OFFICE
         Defibrillator def1 = new Defibrillator();
         Defibrillator.Geometry geo1 = new Defibrillator.Geometry();
         geo1.setType("Point");

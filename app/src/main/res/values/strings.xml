@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Lokalizator defibrylatorów AED</string>
     <string name="nazwa_obiektu">Nazwa Obiektu</string>
-    <string name="id_urzadzenia_000">ID urzadzenia: 000</string>
+    <string name="id_urzadzenia_000">ID urządzenia: 000</string>
     <string name="id_urzadzenia_format">ID urządzenia: %1$s</string>
     <string name="section_location_address">📍 LOKALIZACJA I ADRES</string>
     <string name="section_availability">⏰ DOSTĘPNOŚĆ I GODZINY</string>
